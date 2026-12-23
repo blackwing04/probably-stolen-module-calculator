@@ -168,14 +168,12 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:start;
 #tab4 .chips button{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:14px}
 #tab4 .chips button[aria-pressed=true]{border-color:var(--acc);color:var(--acc);font-weight:700}
 #tab4 .chips small{color:var(--mute);margin-inline-start:4px}
-#tab4 .ihead,#tab4 summary{display:grid;grid-template-columns:52px minmax(0,2.2fr) minmax(0,1.6fr) 58px 70px 92px 18px;gap:10px;align-items:center}
+#tab4 .ihead,#tab4 a.row{display:grid;grid-template-columns:52px minmax(0,2.2fr) minmax(0,1.6fr) 58px 70px 92px 18px;gap:10px;align-items:center}
 #tab4 .ihead{font-size:13px;color:var(--mute);padding:6px 10px;border-bottom:1px solid var(--line)}
-#tab4 details{border-bottom:1px solid var(--line)}
-#tab4 summary{list-style:none;cursor:pointer;padding:8px 10px;min-height:56px}
-#tab4 summary::-webkit-details-marker{display:none}
-#tab4 summary:hover{background:color-mix(in srgb,var(--acc) 8%,transparent)}
-#tab4 summary::after{content:"▸";color:var(--mute);transition:transform .15s}
-#tab4 details[open] summary::after{transform:rotate(90deg)}
+#tab4 a.row{color:inherit;text-decoration:none;border-bottom:1px solid var(--line);padding:8px 10px;min-height:56px}
+#tab4 a.row:hover{background:color-mix(in srgb,var(--acc) 8%,transparent)}
+#tab4 a.row::after{content:"›";color:var(--mute);font-size:20px}
+#tab4 a.row:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
 #tab4 .ic{width:48px;height:48px;display:grid;place-items:center;background:color-mix(in srgb,var(--ink) 7%,transparent);border-radius:8px}
 #tab4 .ic i{display:block;background-image:url(items.png);background-repeat:no-repeat;image-rendering:pixelated}
 #tab4 .nm{font-weight:700;line-height:1.3}
@@ -194,17 +192,44 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:start;
 #tab4 .ihead{display:none}
 #tab4 .idbar{grid-template-columns:minmax(0,1fr)}
 #tab4 .chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px}#tab4 .chips button{flex:none}
-#tab4 summary{grid-template-columns:52px minmax(0,1fr) auto 18px;grid-template-areas:"i n v a" "i c c ." "i s b ."}#tab4 summary>.sz{text-align:start}
-#tab4 summary>.ic{grid-area:i}#tab4 summary>.nm{grid-area:n}#tab4 summary>.ct{grid-area:c}#tab4 summary>.sz{grid-area:s}#tab4 summary>.val{grid-area:v}#tab4 summary>.cb{grid-area:b}#tab4 summary::after{grid-area:a}
-#tab4 .dt{grid-template-columns:minmax(0,1fr);padding-left:10px}}
+#tab4 a.row{grid-template-columns:52px minmax(0,1fr) auto 18px;grid-template-areas:"i n v a" "i c c ." "i s b ."}#tab4 a.row>.sz{text-align:start}
+#tab4 a.row>.ic{grid-area:i}#tab4 a.row>.nm{grid-area:n}#tab4 a.row>.ct{grid-area:c}#tab4 a.row>.sz{grid-area:s}#tab4 a.row>.val{grid-area:v}#tab4 a.row>.cb{grid-area:b}#tab4 a.row::after{grid-area:a}
+}
+#tab4 .crumb{font-size:14px;color:var(--mute);margin-bottom:14px}#tab4 .crumb a{color:var(--acc)}
+#tab4 .dhero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;align-items:start;margin-bottom:22px}
+#tab4 .dpic{background:#1a171f;background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:16px 16px;border-radius:14px;min-height:240px;display:grid;place-items:center;padding:20px}
+#tab4 .dpic i{display:block;background-image:url(items.png);background-repeat:no-repeat;image-rendering:pixelated}
+#tab4 .dname{font:700 clamp(26px,4vw,40px)/1.1 "Noto Sans TC",sans-serif;margin:0}
+#tab4 .dsub{color:var(--mute);margin:4px 0 14px}
+#tab4 .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#tab4 .cardb{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg)}
+#tab4 .cardb h4{margin:0 0 6px;font-size:13px;font-weight:400;color:var(--mute)}
+#tab4 .big{font:700 30px/1 "Space Grotesk",sans-serif;color:#d9773a}
+#tab4 .wide{grid-column:1/-1}
+#tab4 .tag{display:inline-flex;align-items:center;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);color:inherit;text-decoration:none;margin:2px 4px 2px 0;font-size:14px}
+#tab4 h3{font-size:20px;margin:26px 0 10px}
+#tab4 .who{display:flex;flex-wrap:wrap;gap:8px}
+#tab4 .who span{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:3px 14px 3px 3px;font-size:14px;background:var(--bg)}
+#tab4 .who b{width:36px;height:36px;border-radius:50%;background-image:url(portraits.png);background-repeat:no-repeat;background-color:#2a2531;image-rendering:pixelated;flex:none}
+#tab4 .note{font-size:13px;color:var(--mute);margin:8px 0 0}
+#tab4 .sim{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+#tab4 .sim a{display:grid;gap:6px;border:1px solid var(--line);border-radius:12px;padding:10px;color:inherit;text-decoration:none;background:var(--bg)}
+#tab4 .sim a:hover{border-color:var(--acc)}
+#tab4 .sim .pic{height:72px;display:grid;place-items:center;background:#1a171f;border-radius:8px}
+#tab4 .sim .pic i{display:block;background-image:url(items.png);background-repeat:no-repeat;image-rendering:pixelated}
+#tab4 .dpic{overflow:hidden}
+@media(max-width:760px){#tab4 .dhero{grid-template-columns:minmax(0,1fr)}#tab4 .cards{grid-template-columns:repeat(2,minmax(0,1fr))}#tab4 .sim{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <section class="card" style="margin-top:16px" data-noi18n>
+<div id="idView"></div>
+<div id="idListWrap">
 <p class="lead" id="idLead"></p>
 <div class="idbar"><input id="idQ" type="search" autocomplete="off"><select id="idSort"></select></div>
 <div class="chips" id="idChips"></div>
 <p id="idCount" style="font-size:14px;color:var(--mute);margin:0 0 6px"></p>
 <div class="ihead" id="idHead"></div>
 <div id="idList" aria-live="polite"></div>
+</div>
 </section>
 </div>
 </main>
@@ -759,7 +784,7 @@ function show(r,mods,st){
   const ns=$('tb').querySelector(`[data-sw="${k}"]`);if(ns)ns.focus()});
 }
 function start(d){S=(d&&d.mods)?d:(()=>{try{const s=JSON.parse(localStorage.getItem('bayCalc'));if(s&&s.mods)return s}catch(e){}return def()})();S.mods.forEach(m=>{if(m.sh==='P')m.sh='Pm';if(m.sh==='L4')m.sh='J4';if(!SH[m.sh])m.sh='sq';if(!m.kind){m.kind=m.sh==='N2'?'node':'custom';const f=[];if(m.top)f.push('top');if(m.left)f.push('side');if(m.rec)f.push('rec');if(m.nf)f.push('nf');m.fx1=f[0]||'';m.fx2=f[1]||'';m.uses=0}});const nodeRows=S.mods.filter(m=>m.kind==='node');if(nodeRows.length){S.useN=true;S.nCnt=Math.min(8,Math.max(1,nodeRows.reduce((a,m)=>a+(+m.n||0),0)));S.mods=S.mods.filter(m=>m.kind!=='node')}if(S.useN===undefined){S.useN=false;S.nCnt=2}
- if(!S.gMain){S.gMain='q';S.gQ=S.qmin??'';S.gBase='';S.gTgt='';S.gPow='';S.gSec=(+S.we>+S.wp)?'e':'p'}all()}
+ if(!S.gMain){S.gMain='q';S.gQ=S.qmin??'';S.gBase='';S.gTgt='';S.gPow='';S.gSec=(+S.we>+S.wp)?'e':'p'}if(location.hash.startsWith('#item-')||location.hash==='#items')S.tab='4';all()}
 // ---- save import ----
 const MACH={water_purifier:'淨水器',deconstructor:'拆解機',printer:'3D 打印機',furnace:'熔爐',moisture_farm:'水分收集器',mirage_projector:'幻影投影儀',desequencer:'密碼解序器',evaporator:'蒸發器',hydroponic_system:'水培系統',dna_manipulator:'DNA 編輯器',hydroponic:'水培系統',plant_dna_manipulator:'DNA 編輯器',security_alarm:'警報系統',wine_rack:'催陳器',recycler:'回收機',ammo_press:'彈藥復裝機',ras:'循環水養殖系統'};
 const SYSK={performance:'perf',efficiancy:'eff',efficiency:'eff',quality:'qual',overclock:'oc',eco:'eco',fineness:'ref',refinement:'ref',streamlining:'str',streamline:'str'};
@@ -908,6 +933,9 @@ function renderIdb(){
  if(!IDB.data){$('idChips').innerHTML='';$('idList').innerHTML='';$('idCount').textContent=IDB.err?T3('物品資料載入失敗：','物品数据加载失败：','Could not load item data: ')+IDB.err:T3('物品資料載入中…','物品数据加载中…','Loading item data…');
   if(!IDB.loading&&!IDB.err){IDB.loading=true;fetch('items.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(d=>{IDB.data=d;IDB.loading=false;renderIdb()}).catch(e=>{IDB.err=e.message;IDB.loading=false;renderIdb()})}
   return}
+ const hid=idFromHash();
+ $('idListWrap').hidden=!!hid;$('idView').hidden=!hid;
+ if(hid){renderIdItem(hid);return}
  const D=IDB.data,TN=D.types,ql=st.q.trim().toLowerCase();
  const cnt={};D.items.forEach(it=>it.t.forEach(t=>cnt[t]=(cnt[t]||0)+1));
  const cats=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]||TN[a][L].localeCompare(TN[b][L]));
@@ -918,20 +946,63 @@ function renderIdb(){
  const by={name:(a,b)=>col.compare(a.n[L],b.n[L]),vd:(a,b)=>b.v-a.v||col.compare(a.n[L],b.n[L]),va:(a,b)=>a.v-b.v||col.compare(a.n[L],b.n[L]),sz:(a,b)=>idCells(b)-idCells(a)||col.compare(a.n[L],b.n[L]),cb:(a,b)=>b.cb-a.cb||b.v-a.v}[st.sort]||((a,b)=>0);
  list.sort(by);
  $('idCount').textContent=T3(`共 ${D.items.length} 個物品，顯示 ${list.length} 個`,`共 ${D.items.length} 个物品，显示 ${list.length} 个`,`${D.items.length} items in total, showing ${list.length}`);
- const CBC=['#3f9a4a','#c99a2e','#d9773a','#c8473d','#b0306a'];
+ const CBC=IDCBC;
  const [SW,SH]=D.sheet;
  $('idList').innerHTML=list.map(it=>{
   let ico='';if(it.i){const [x,y,w,h]=it.i,s=Math.min(2,44/Math.max(w,h));ico=`<i style="width:${(w*s).toFixed(1)}px;height:${(h*s).toFixed(1)}px;background-size:${(SW*s).toFixed(1)}px ${(SH*s).toFixed(1)}px;background-position:-${(x*s).toFixed(1)}px -${(y*s).toFixed(1)}px"></i>`}
   const sec=L===2?it.n[0]:it.n[2];
   const cbl=it.cb?D.cb[it.cb-1][L]:T3('合法','合法','Legal');
-  return`<details data-id="${it.id}"><summary><span class="ic" aria-hidden="true">${ico}</span><span class="nm">${idEsc(it.n[L])}<small>${idEsc(sec)}</small></span><span class="ct">${it.t.map(t=>idEsc(TN[t][L])).join('、')||'—'}</span><span class="num sz">${it.vs?T3('多種','多种','Varies'):it.w+'×'+it.h}</span><span class="num val">${it.v}</span><span class="cb" style="color:${CBC[it.cb]}">${idEsc(cbl)}</span></summary><div class="dt"></div></details>`}).join('')||`<p style="color:var(--mute)">${T3('沒有符合的物品。','没有符合的物品。','No items match.')}</p>`;
+  return`<a class="row" href="#${idHash(it.id)}"><span class="ic" aria-hidden="true">${ico}</span><span class="nm">${idEsc(it.n[L])}<small>${idEsc(sec)}</small></span><span class="ct">${it.t.map(t=>idEsc(TN[t][L])).join('、')||'—'}</span><span class="num sz">${it.vs?T3('多種','多种','Varies'):it.w+'×'+it.h}</span><span class="num val">${it.v}</span><span class="cb" style="color:${CBC[it.cb]}">${idEsc(cbl)}</span></a>`}).join('')||`<p style="color:var(--mute)">${T3('沒有符合的物品。','没有符合的物品。','No items match.')}</p>`;
 }
 function idCells(it){return it.vs?Math.max(...it.vs.map(v=>v.split('/')[0].replace(/0/g,'').length)):(it.s||'1'.repeat(it.w*it.h)).replace(/0/g,'').length}
 function idGrid(cells,w){return`<div class="shp2" style="grid-template-columns:repeat(${w},12px)">${[...cells].map(c=>`<i class="${c==='1'?'on':''}"></i>`).join('')}</div>`}
 function idDetail(dt,it){const L=idLang();const cells=it.s||'1'.repeat(it.w*it.h);
  dt.innerHTML=`<div class="tip">${it.d[L]||'<span style="opacity:.7">'+T3('遊戲裡沒有額外說明。','游戏里没有额外说明。','No extra description in game.')+'</span>'}</div><div class="side">${it.vs?`<span>${T3('佔用格子（買到時隨機一種）','占用格子（买到时随机一种）','Footprint (one of these at random)')}</span><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start">${it.vs.map(v=>{const [c,w]=v.split('/');return idGrid(c,+w)}).join('')}</div>`:`<span>${T3('佔用格子','占用格子','Footprint')}（${it.w}×${it.h}）</span>${idGrid(cells,it.w)}`}${it.ev!==it.v?`<span>${T3('預估價值','预估价值','Est. value')}：${it.ev}</span>`:''}</div>`}
-$('idList').addEventListener('toggle',e=>{const d=e.target;if(d.tagName!=='DETAILS'||!d.open)return;const it=IDB.data.items.find(x=>x.id===d.dataset.id);if(it)idDetail(d.querySelector('.dt'),it)},true);
 let idT=0;$('idQ').addEventListener('input',e=>{idState().q=e.target.value;clearTimeout(idT);idT=setTimeout(()=>{renderIdb();save()},120)});
+
+const IDCBC=['#3f9a4a','#c99a2e','#d9773a','#c8473d','#b0306a'];
+const idHash=id=>'item-'+id.replace(/_/g,'-');
+function idFromHash(){const h=location.hash.slice(1);if(!h.startsWith('item-')||!IDB.data)return null;if(!IDB.map){IDB.map={};IDB.data.items.forEach(it=>IDB.map[idHash(it.id)]=it)}return IDB.map[h]?h:null}
+function idIcon(it,box,hbox){if(!it.i)return'';const [SW,SH]=IDB.data.sheet,[x,y,w,h]=it.i;let s=Math.min(box/w,(hbox||box)/h);s=s>=1?Math.floor(s):s;return`<i style="width:${w*s}px;height:${h*s}px;background-size:${SW*s}px ${SH*s}px;background-position:-${x*s}px -${y*s}px"></i>`}
+function idWho(list){const D=IDB.data,ps=D.psize,pc=D.pcols,L=idLang();return`<div class="who">${list.map(ci=>{const c=D.clients[ci],k=36/ps;const p=c.p<0?'':`background-size:${pc*ps*k}px auto;background-position:-${(c.p%pc)*ps*k}px -${Math.floor(c.p/pc)*ps*k}px`;return`<span><b style="${p}"></b>${idEsc(c.n[L])}</span>`}).join('')}</div>`}
+function renderIdItem(h){
+ const D=IDB.data,L=idLang(),TN=D.types,it=IDB.map[h],nm=it.n[L],sec=L===2?it.n[0]:it.n[2];
+ const cells=it.s||'1'.repeat(it.w*it.h),cnt=idCells(it);
+ const size=it.vs?`<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start">${it.vs.map(v=>{const [c,w]=v.split('/');return idGrid(c,+w)}).join('')}</div><div style="margin-top:6px">${T3('買到時隨機是其中一種形狀','买到时随机是其中一种形状','Comes in one of these shapes at random')}</div>`:`<div style="display:flex;gap:12px;align-items:center">${idGrid(cells,it.w)}<span>${it.w} × ${it.h} ${T3('格','格','cells')}${cnt!==it.w*it.h?T3(`（實際佔 ${cnt} 格）`,`（实际占 ${cnt} 格）`,` (uses ${cnt})`):T3(`（共 ${cnt} 格）`,`（共 ${cnt} 格）`,` (${cnt} total)`)}</span></div>`;
+ const cbl=it.cb?D.cb[it.cb-1][L]:T3('合法','合法','Legal');
+ const ans=it.cb?T3(`是。${nm}是${cbl}。`,`是。${nm}是${cbl}。`,`Yes. ${nm} is ${cbl}.`):T3(`不是。${nm}是合法物品。`,`不是。${nm}是合法物品。`,`No. ${nm} is a legal item.`);
+ const bs=(it.b||[]).map(i=>[i,D.clients[i]]),norm=bs.filter(x=>x[1].g==='normal').map(x=>x[0]),evt=bs.filter(x=>x[1].g==='event').map(x=>x[0]),sto=bs.filter(x=>x[1].g==='story').map(x=>x[0]);
+ const alls=D.clients.map((c,i)=>[i,c]).filter(x=>x[1].all&&!it.cb).map(x=>x[0]);
+ let who='';
+ if(norm.length)who+=idWho(norm);
+ if(evt.length)who+=`<p class="note" style="margin-top:14px">${T3('事件期間出現的客人：','事件期间出现的客人：','Clients during events:')}</p>`+idWho(evt);
+ if(sto.length)who+=`<p class="note" style="margin-top:14px">${T3('劇情或通緝犯客人：','剧情或通缉犯客人：','Story or wanted clients:')}</p>`+idWho(sto);
+ if(alls.length)who+=`<p class="note" style="margin-top:14px">${T3('另外，這些客人什麼都收（違禁品除外）：','另外，这些客人什么都收（违禁品除外）：','These clients also buy anything (except contraband):')}</p>`+idWho(alls);
+ if(!who)who=`<p>${T3('沒有客人會固定收購這件。','没有客人会固定收购这件。','No client regularly buys this item.')}</p>`;
+ const main=it.t.find(t=>t!=='CONTRABAND')||it.t[0];
+ const sim=D.items.filter(x=>x!==it&&x.t.includes(main)).sort((a,b)=>Math.abs(a.v-it.v)-Math.abs(b.v-it.v)).slice(0,8);
+ $('idView').innerHTML=`<nav class="crumb"><a href="#items">${T3('物品資料庫','物品资料库','Item database')}</a> / ${idEsc(nm)}</nav>
+ <div class="dhero"><div class="dpic">${idIcon(it,240,200)}</div><div>
+  <h2 class="dname">${idEsc(nm)}</h2><div class="dsub">${idEsc(sec)}</div>
+  <div class="cards">
+   <div class="cardb"><h4>${T3('基礎價值','基础价值','Base value')}</h4><span class="big">${it.v}</span> ${T3('信用點','信用点','credits')}${it.ev!==it.v?`<div class="note">${T3('預估價值','预估价值','Est. value')} ${it.ev}</div>`:''}</div>
+   <div class="cardb"><h4>${T3('違禁品','违禁品','Contraband')}</h4><span class="cb" style="color:${IDCBC[it.cb]};display:inline-block">${idEsc(cbl)}</span></div>
+   <div class="cardb wide"><h4>${T3('背包尺寸','背包尺寸','Inventory size')}</h4>${size}</div>
+   <div class="cardb wide"><h4>${T3('分類','分类','Category')}</h4>${it.t.map(t=>`<a class="tag" href="#items" data-gocat="${t}">${idEsc(TN[t][L])}</a>`).join('')}</div>
+  </div></div></div>
+ <h3>${T3('遊戲內說明','游戏内说明','In-game description')}</h3>
+ <div class="tip">${it.d[L]||`<span style="opacity:.7">${T3('遊戲裡沒有額外說明。','游戏里没有额外说明。','No extra description in game.')}</span>`}</div>
+ <h3>${T3(`${nm}是違禁品嗎？`,`${nm}是违禁品吗？`,`Is ${nm} contraband?`)}</h3><p>${idEsc(ans)}</p>
+ <h3>${T3(`誰會收購${nm}`,`谁会收购${nm}`,`Who buys ${nm}`)}</h3>${who}
+ <p class="note">${T3('依遊戲裡每種客人收購的物品類型比對；委託與特殊條件下的收購沒有列入。','依游戏里每种客人收购的物品类型比对；委托与特殊条件下的收购没有列入。',"Matched against each client type's buying rules in the game; commissions and special-condition purchases are not included.")}</p>
+ ${sim.length?`<h3>${T3('類似物品','类似物品','Similar items')}</h3><div class="sim">${sim.map(x=>`<a href="#${idHash(x.id)}"><span class="pic">${idIcon(x,64,64)}</span><b>${idEsc(x.n[L])}</b><span class="val">${x.v}</span>${x.cb?`<span class="cb" style="color:${IDCBC[x.cb]};justify-self:start">${idEsc(D.cb[x.cb-1][L])}</span>`:''}</a>`).join('')}</div>`:''}
+ <p style="margin-top:22px"><a href="#items" style="color:var(--acc)">${T3('← 回到物品資料庫','← 回到物品资料库','← Back to item database')}</a></p>`;
+}
+$('idView').addEventListener('click',e=>{const a=e.target.closest('[data-gocat]');if(a){const st=idState();st.cat=a.dataset.gocat;st.q='';$('idQ').value='';save()}});
+let idScroll=0;
+$('idList').addEventListener('click',e=>{if(e.target.closest('a.row'))idScroll=scrollY});
+addEventListener('hashchange',()=>{const h=location.hash;if(h.startsWith('#item-')||h==='#items'){if(S.tab!=='4'){setTab('4');save()}else renderIdb();
+ if(h.startsWith('#item-'))scrollTo(0,$('tab4').getBoundingClientRect().top+scrollY-10);else{const y=idScroll;requestAnimationFrame(()=>scrollTo(0,y))}}else if(S.tab==='4')renderIdb()});
 $('idSort').addEventListener('change',e=>{idState().sort=e.target.value;renderIdb();save()});
 $('idChips').addEventListener('click',e=>{const b=e.target.closest('button[data-cat]');if(!b)return;idState().cat=b.dataset.cat;renderIdb();save()});
 $('lang').addEventListener('change',()=>setTimeout(()=>{if(S.tab==='4')renderIdb()},0));
