@@ -925,7 +925,7 @@ const idEsc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt
 function idState(){if(!S.idb)S.idb={q:'',sort:'name',cat:''};return S.idb}
 function renderIdb(){
  const L=idLang(),st=idState();
- $('idLead').textContent=T3('遊戲 1.0.1.5 版的全部物品，資料直接從遊戲程式讀出。點一列往下展開，可以看遊戲裡的完整說明：配方、模組效果、機器耗電等。','游戏 1.0.1.5 版的全部物品，数据直接从游戏程序读出。点一行往下展开，可以看游戏里的完整说明：配方、模组效果、机器耗电等。','Every item in game version 1.0.1.5, read straight from the game code. Click a row to expand the full in-game description: recipes, module effects, machine power use and more.');
+ $('idLead').textContent=T3('遊戲 1.0.1.5 版的物品資料。點一項可以看明細：遊戲內說明（配方、模組效果、機器耗電等）、誰會收購、類似物品。','游戏 1.0.1.5 版的物品数据。点一项可以看明细：游戏内说明（配方、模组效果、机器耗电等）、谁会收购、类似物品。','Item data for game version 1.0.1.5. Click an item for its details: in-game description (recipes, module effects, machine power use and more), who buys it, and similar items.');
  const q=$('idQ');q.placeholder=T3('輸入物品名稱或分類…','输入物品名称或分类…','Search by item name or category…');q.setAttribute('aria-label',q.placeholder);if(q.value!==st.q&&document.activeElement!==q)q.value=st.q;
  const so=$('idSort');so.setAttribute('aria-label',T3('排序','排序','Sort'));
  so.innerHTML=[['name',T3('名稱','名称','Name')],['vd',T3('基礎價值（高到低）','基础价值（高到低）','Base value (high to low)')],['va',T3('基礎價值（低到高）','基础价值（低到高）','Base value (low to high)')],['sz',T3('尺寸（大到小）','尺寸（大到小）','Size (large to small)')],['cb',T3('違禁品等級（高到低）','违禁品等级（高到低）','Contraband level (high to low)')]].map(([v,t])=>`<option value="${v}"${st.sort===v?' selected':''}>${t}</option>`).join('');
