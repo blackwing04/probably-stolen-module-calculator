@@ -112,10 +112,9 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:start;
 <p id="status">按「計算最佳排法」開始。</p>
 <div class="res"><div><div id="out"></div>
 <div class="tot"><div>性能<b id="tP">–</b></div><div>效率<b id="tE">–</b></div><div>質量<b id="tQ">–</b></div><div id="dSp">速度<b id="tSp">–</b></div><div id="dPw">耗電<b id="tPw">–</b></div></div>
-<p style="font-size:13px;color:var(--mute);margin:0"><span class="chip" style="background:var(--red)"></span>性能為主 <span class="chip" style="background:var(--yel)"></span>質量為主 <span class="chip" style="background:var(--grn)"></span>效率為主 <span class="chip" style="background:var(--node)"></span>節點 <span class="chip" style="background:var(--gray)"></span>特殊／只有負值　格子上的數字＝左邊模組列表的編號</p></div>
+<p style="font-size:13px;color:var(--mute);margin:0"><span class="chip" style="background:var(--red)"></span>性能為主 <span class="chip" style="background:var(--yel)"></span>質量為主 <span class="chip" style="background:var(--grn)"></span>效率為主 <span class="chip" style="background:var(--node)"></span>節點 <span class="chip" style="background:var(--gray)"></span>特殊／只有負值　格子上的數字＝左邊模組列表的編號</p><div id="applyBox" style="margin-top:16px"></div></div>
 <div><table class="stack"><thead><tr><th>編號</th><th>擺放後性能</th><th>效率</th><th>質量</th><th>拿到的加成</th></tr></thead><tbody id="tb"></tbody></table>
 <div id="left" style="font-size:14px;color:var(--mute)"></div></div></div>
-<div id="applyBox"></div>
 </section>
 </div>
 <div id="tab2" role="tabpanel" aria-labelledby="tabB2" hidden>
@@ -238,9 +237,11 @@ function solveBay(mask, types, obj, cons, timeLimitMs, onProgress) {
         for (let j = 0; j < 3; j++) s[j] = Math.trunc(Math.round(s[j] * 1e6) / 1e6);
       } else {
         let nodeNb = 0; for (const q of nb[k]) if (T[inst[q].t].node) nodeNb++;
-        const mult = 1 + (t.top && touchTop[k] ? 0.2 : 0) + (t.left && touchLeft[k] ? 0.2 : 0) + (t.rec ? 0.1 * nodeNb : 0);
-        for (let j = 0; j < 3; j++) s[j] = Math.trunc(Math.round(t.b[j] * mult * 1e6) / 1e6);
-        if (t.nf) for (const q of nb[k]) { const u = T[inst[q].t]; for (let j = 0; j < 3; j++) if (u.b[j] < 0) s[j] += Math.trunc(0.25 * u.b[j]); }
+        // game: each effect adds trunc(base*pct/100) on its own (ModifyTempStatFromBaseByPercentage)
+        const pcts = []; if (t.top && touchTop[k]) pcts.push(20); if (t.left && touchLeft[k]) pcts.push(20); if (t.rec && nodeNb) pcts.push(10 * nodeNb);
+        for (let j = 0; j < 3; j++) { let v = t.b[j]; for (const p of pcts) v += Math.trunc(t.b[j] * p / 100); s[j] = v; }
+        // game: negative feedback sums neighbours' negative base stats, then adds trunc(sum/4)
+        if (t.nf) { const neg = [0, 0, 0]; for (const q of nb[k]) { const u = T[inst[q].t]; for (let j = 0; j < 3; j++) if (u.b[j] < 0) neg[j] += u.b[j]; } for (let j = 0; j < 3; j++) s[j] += Math.trunc(neg[j] / 4); }
       }
       per.push(s); for (let j = 0; j < 3; j++) tot[j] += s[j];
     }
@@ -686,7 +687,7 @@ function renderImp(){const P=$('impPanel'),I=S.inv;if(!I){P.innerHTML='';return}
 function renderApply(){const B=$('applyBox');if(!B)return;const I=S.inv;
  if(!I||!I.pool||I.pool.target===''||I.pool.target==null||!lastRun||!lastRun.r.grid){B.innerHTML='';return}
  const mc=I.machines[+I.pool.target];
- B.innerHTML=`<div class="pre" style="align-items:center"><button class="btn main" id="applyGo">套用到 ${esc(mc.label)}</button><span style="font-size:13px;color:var(--mute)">照這個排法在遊戲裡裝好後按這裡，頁面會更新：這台換成新排法，其餘拿出來的模組回到倉庫。</span></div>`;
+ B.innerHTML=`<button class="btn main" id="applyGo">套用到 ${esc(mc.label)}</button><p style="font-size:13px;color:var(--mute);margin:8px 0 0">照這個排法在遊戲裡裝好後按這裡，頁面會更新：這台換成新排法，其餘拿出來的模組回到倉庫。</p>`;
  $('applyGo').onclick=()=>{const {r,mods}=lastRun,P=I.pool,used=mods.map(()=>0);r.inst.forEach(x=>used[x.t]++);
   const tl=I.machines[+P.target].label,lq=mods.map(m=>m.locs?m.locs.slice().sort((a,b)=>(b===tl)-(a===tl)):[]);
   const strip=m=>{const x={...m,n:1};delete x.locs;return x};
