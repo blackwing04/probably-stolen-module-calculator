@@ -1,12 +1,14 @@
-# Probably Stolen – Module Bay Layout Calculator
+# Probably Stolen Toolbox（深空當鋪 工具箱）
 
-A fan-made tool for **Probably Stolen** that finds the best way to arrange the modules you actually own in a machine's module bay.
+A fan-made toolbox for **Probably Stolen**: a module bay layout calculator that finds the best way to arrange the modules you actually own, plus an item database.
 
 **Use it here:** https://blackwing04.github.io/probably-stolen-module-calculator/
 
 Languages: English · 繁體中文 · 简体中文 (switch at the top right).
 
 ## Features
+
+- **Item database** – every item in game version 1.0.1.5 with base value, inventory size, category and contraband level. Search, filter by category, and open an item for its in-game description, which clients buy it, and similar items.
 
 - **Best layout** – enter your modules (type, shape, effects; stats are calculated automatically) and pick a goal:
   - *Quality first* – reach a minimum Quality, then optimise a secondary stat
