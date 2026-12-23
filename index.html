@@ -676,7 +676,7 @@ function renderImp(){const P=$('impPanel'),I=S.inv;if(!I){P.innerHTML='';return}
  <div class="pre"><button class="btn main" id="impGo">用勾選的來源排（取代目前清單）</button><button class="btn" id="impX">清除存檔資料</button></div></details>`;
  $('impDet').addEventListener('toggle',()=>{if(impOpen!==$('impDet').open){impOpen=$('impDet').open;renderImp()}});
  P.querySelectorAll('[data-src]').forEach(c=>c.onchange=()=>{I.src=[...P.querySelectorAll('[data-src]:checked')].map(x=>x.dataset.src);save()});
- $('impT').onchange=()=>{I.target=$('impT').value;if(I.target!==''){const c=P.querySelector(`[data-src="${I.target}"]`);c.checked=true;I.src=[...P.querySelectorAll('[data-src]:checked')].map(x=>x.dataset.src)}save();renderImp()};
+ $('impT').onchange=()=>{I.target=$('impT').value;if(I.target!==''){const c=P.querySelector(`[data-src="${I.target}"]`);c.checked=true;I.src=[...P.querySelectorAll('[data-src]:checked')].map(x=>x.dataset.src)}save();renderImp();renderApply()};
  $('impX').onclick=()=>{if(!confirm('清除讀進來的存檔資料？（不會動到你的存檔檔案）'))return;S.inv=null;lastRun=null;save();renderImp();renderApply()};
  $('impGo').onclick=()=>{I.src=[...P.querySelectorAll('[data-src]:checked')].map(x=>x.dataset.src);
   const k=loadPool(I);impOpen=false;save();renderImp();renderApply();$('impMsg').textContent=`已放入 ${k.mods} 塊模組（合併成 ${S.mods.length} 列）、${k.nodes} 個節點。`};
@@ -688,12 +688,14 @@ function loadPool(I){
  lastRun=null;all();return{mods:mods.length,nodes}}
 function renderApply(){const B=$('applyBox');if(!B)return;const I=S.inv;
  if(!I||!I.pool||!lastRun||!lastRun.r.grid){B.innerHTML='';return}
- const hasT=I.pool.target!==''&&I.pool.target!=null,nb=(S.bay||[]).filter(Boolean).length;
- const opts=I.machines.map((mc,i)=>[i,mc]).filter(([i,mc])=>([26,31,35][mc.stage]||35)===nb);
+ const nb=(S.bay||[]).filter(Boolean).length,fits=i=>([26,31,35][I.machines[+i].stage]||35)===nb,isSet=v=>v!==''&&v!=null;
+ const opts=I.machines.map((mc,i)=>[i,mc]).filter(([i])=>fits(i));
+ // machine to apply to: the arranged machine, else the one picked in "machine to arrange" (if its bay fits)
+ const tIdx=isSet(I.pool.target)?+I.pool.target:isSet(I.target)&&fits(I.target)?+I.target:null,hasT=tIdx!=null;
  if(!hasT&&!opts.length){B.innerHTML='';return}
- B.innerHTML=hasT?`<button class="btn main" id="applyGo">套用到 ${esc(I.machines[+I.pool.target].label)}</button><p style="font-size:13px;color:var(--mute);margin:8px 0 0">照這個排法在遊戲裡裝好後按這裡，頁面會更新：這台換成新排法，其餘拿出來的模組回到倉庫。</p>`
+ B.innerHTML=hasT?`<button class="btn main" id="applyGo">套用到 ${esc(I.machines[tIdx].label)}</button><p style="font-size:13px;color:var(--mute);margin:8px 0 0">照這個排法在遊戲裡裝好後按這裡，頁面會更新：這台換成新排法，其餘拿出來的模組回到倉庫。</p>`
   :`<div class="pre" style="align-items:center"><select id="applyT" aria-label="套用到哪一台" style="width:220px">${opts.map(([i,mc])=>`<option value="${i}">${esc(mc.label)}</option>`).join('')}</select><button class="btn main" id="applyGo">套用到這台</button></div><p style="font-size:13px;color:var(--mute);margin:8px 0 0">照這個排法在遊戲裡裝好後，選裝好的那台再按這裡，頁面會更新：這台換成新排法，原本裝在上面的模組回到倉庫。（只列出模組槽格數相同的機器）</p>`;
- $('applyGo').onclick=()=>{const {r,mods}=lastRun,P=I.pool,used=mods.map(()=>0);r.inst.forEach(x=>used[x.t]++);if(!hasT)P.target=$('applyT').value;
+ $('applyGo').onclick=()=>{const {r,mods}=lastRun,P=I.pool,used=mods.map(()=>0);r.inst.forEach(x=>used[x.t]++);const pt0=P.target;P.target=hasT?String(tIdx):$('applyT').value;
   const tl=I.machines[+P.target].label,lq=mods.map(m=>m.locs?m.locs.slice().sort((a,b)=>(b===tl)-(a===tl)):[]);
   const strip=m=>{const x={...m,n:1};delete x.locs;return x};
   const placed=[];let pn=0;r.inst.forEach(x=>{const m=mods[x.t];if(m.kind==='node')pn++;else{lq[x.t].shift();placed.push({...strip(m),loc:tl})}});
@@ -706,7 +708,7 @@ function renderApply(){const B=$('applyBox');if(!B)return;const I=S.inv;
   const T0=+P.target,tg0=I.machines[T0],outside=!P.src.includes(String(T0)),prevM=outside?tg0.mods.map(m=>({...m,loc:'倉庫（剛從機器拔下）',was:tg0.label})):[],prevN=outside?tg0.nodes:0;
   const backList=cntBy(fromMach.concat(prevM));
   const machNodes=Math.max(0,Math.max(0,(P.nodes||0)-pn)-(P.src.includes('wh')?I.wh.nodes:0));
-  if(!confirm(`套用到 ${I.machines[+P.target].label}？\n\n頁面會當作你已經在遊戲裡：\n・照這個排法裝好這台\n・把機器上拔下來、這次沒用到的模組放回倉庫${backList.length?'：\n　'+backList.join('\n　'):'（沒有）'}\n\n遊戲裡沒照這樣做的話，之後的數量會對不上，可以重新讀存檔同步。`)){if(!hasT)P.target='';return}
+  if(!confirm(`套用到 ${I.machines[+P.target].label}？\n\n頁面會當作你已經在遊戲裡：\n・照這個排法裝好這台\n・把機器上拔下來、這次沒用到的模組放回倉庫${backList.length?'：\n　'+backList.join('\n　'):'（沒有）'}\n\n遊戲裡沒照這樣做的話，之後的數量會對不上，可以重新讀存檔同步。`)){P.target=pt0;return}
   const poolNodes=P.nodes||0,leftNodes=Math.max(0,poolNodes-pn);
   const T=+P.target,tgt=I.machines[T];
   if(P.src.includes('wh')){I.wh.mods=[];I.wh.nodes=0}
