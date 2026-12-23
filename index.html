@@ -620,12 +620,13 @@ $('run').onclick=()=>{
 };
 const spd=P=>{const b=+S.gBase;return b+Math.trunc(b*P/100+1e-9*Math.sign(P))};
 const pow=(E,Pf)=>{const b=+S.gPow;if(mp().pw==='wine'){const p=Pf||0;return Math.max(1,Math.trunc(b-Math.trunc(b*E/2)/100)-Math.trunc(Math.trunc(b*p/2)/100))}return Math.max(1,b-Math.trunc(b*E/100+1e-9*Math.sign(E)))};
+const instLab=(mods,I)=>{const tot={},seen={};I.forEach(x=>tot[x.t]=(tot[x.t]||0)+1);return I.map(x=>{seen[x.t]=(seen[x.t]||0)+1;return'#'+NUM(mods,x.t)+(tot[x.t]>1?'-'+seen[x.t]:'')})};
 const NUM=(mods,i)=>{const m=mods[i];if(m&&m.kind!=='node'&&m._i!=null)return m._i+1;if(m&&m.kind==='node'&&mods.some(x=>x._i!=null))return S.mods.length+1;return i+1};
-function gridHTML(r,mods,W){const G=r.grid,I=r.inst;return Array.from(G).map((g,i)=>{const R=Math.floor(i/7),C=i%7;
+function gridHTML(r,mods,W){const G=r.grid,I=r.inst,LB=instLab(mods,I);return Array.from(G).map((g,i)=>{const R=Math.floor(i/7),C=i%7;
   if(g===-3)return'<div class="oc x"></div>';if(g<0)return'<div class="oc e"></div>';
   const m=mods[I[g].t];const same=(rr,cc)=>rr>=0&&rr<5&&cc>=0&&cc<7&&G[rr*7+cc]===g;const bw=W||3,b=x=>x?'0':bw+'px solid var(--panel)';
   const first=I[g].cells[0]===i;
-  return`<div class="oc" style="background:${colorOf(m)};border-top:${b(same(R-1,C))};border-bottom:${b(same(R+1,C))};border-left:${b(same(R,C-1))};border-right:${b(same(R,C+1))}">${first?(m.isCand?'新':'#'+NUM(mods,I[g].t)):''}</div>`}).join('')}
+  return`<div class="oc" style="background:${colorOf(m)};border-top:${b(same(R-1,C))};border-bottom:${b(same(R+1,C))};border-left:${b(same(R,C-1))};border-right:${b(same(R,C+1))}">${first?(m.isCand?'新':LB[g]):''}</div>`}).join('')}
 function show(r,mods,st){
  const out=$('out');out.style.gridTemplateColumns='repeat(7,minmax(0,1fr))';
  if(!r.grid){$('status').textContent='找不到擺法：必放的模組放不下這個模組槽。試著取消部分「必放」或開放更多格子。';out.innerHTML='';for(const id of['tP','tE','tQ','tSp','tQv','tPw'])$(id).textContent='–';$('tb').innerHTML='';$('left').textContent='';return}
@@ -633,12 +634,12 @@ function show(r,mods,st){
  const CI=st.cons?st.cons.i:st.P;const miss=r.infeasible?`⚠ 達不到目標：${nm[CI]}最高只能到 ${r.ev.tot[CI]}%（目標 ${st.cons.min}%）。下面是${nm[CI]}最高的擺法。`+(st.P===0&&pHas()?`${mp().P.lab} ${pVal(r.ev.tot[0])}${mp().P.u}。`:st.P===2&&mp().Q?`${mp().Q.lab}：${qShow(r.ev.tot[2])}。`:'')+'\n':'';
  $('status').style.whiteSpace='pre-line';
  $('status').textContent=miss+(r.timedOut?`搜尋了 ${(r.ms/1000).toFixed(0)} 秒（時間到），最佳解在第 ${(r.bestAt/1000).toFixed(1)} 秒找到。通常已是最佳，想更確定可以拉長搜尋時間再算一次。`:`已搜尋完全部可能，這就是最佳解（${(r.ms/1000).toFixed(1)} 秒）。`);
- const G=r.grid,I=r.inst;
+ const G=r.grid,I=r.inst,LB=instLab(mods,I);
  out.innerHTML=Array.from(G).map((g,i)=>{const R=Math.floor(i/7),C=i%7;
   if(g===-3)return'<div class="oc x"></div>';if(g<0)return'<div class="oc e"></div>';
   const m=mods[I[g].t];const same=(rr,cc)=>rr>=0&&rr<5&&cc>=0&&cc<7&&G[rr*7+cc]===g;const b=x=>x?'0':'3px solid var(--panel)';
   const first=I[g].cells[0]===i;
-  return`<div class="oc" style="background:${colorOf(m)};border-top:${b(same(R-1,C))};border-bottom:${b(same(R+1,C))};border-left:${b(same(R,C-1))};border-right:${b(same(R,C+1))}">${first?'#'+(NUM(mods,I[g].t)):''}</div>`}).join('');
+  return`<div class="oc" style="background:${colorOf(m)};border-top:${b(same(R-1,C))};border-bottom:${b(same(R+1,C))};border-left:${b(same(R,C-1))};border-right:${b(same(R,C+1))}">${first?LB[g]:''}</div>`}).join('');
  const tot=r.ev.tot;$('tP').textContent=tot[0].toFixed(1)+'%';$('tE').textContent=tot[1].toFixed(1)+'%';$('tQ').textContent=tot[2].toFixed(1)+'%';
  {const M=mp();if(M.combo){$('dSp').style.display='';$('lSp').textContent=M.combo.lab;$('tSp').textContent=M.combo.f(tot[0],tot[2])+M.combo.u}
   else if(pHas()){$('dSp').style.display='';$('lSp').textContent=M.P.lab;$('tSp').textContent=pVal(tot[0])+M.P.u}else $('dSp').style.display='none';
@@ -650,11 +651,11 @@ function show(r,mods,st){
  const locOf=I.map(x=>{const q=locQ[x.t];return q&&q.length?q.shift():null});
  $('tb').innerHTML=I.map((x,k)=>{const m=mods[x.t],s=r.ev.per[k],bon=[];
   if(m.kind==='node'||m.sh==='N2')bon.push('吸收相鄰模組 20%');else{if(m.top&&r.ev.touchTop[k])bon.push('頂部 +20%');if(m.top&&!r.ev.touchTop[k])bon.push('頂部未貼邊');if(m.left&&r.ev.touchLeft[k])bon.push('側邊 +20%');if(m.left&&!r.ev.touchLeft[k])bon.push('側邊未貼邊');if(m.rec)bon.push('接收器');if(m.nf)bon.push('負反饋')}
-  let cell;if(m.kind==='node')cell=`#${NUM(mods,x.t)} ${esc(KIND[m.kind][0])}`;else{
+  let cell;if(m.kind==='node')cell=`${LB[k]} ${esc(KIND[m.kind][0])}`;else{
    const opts=mods.map((o,i)=>[o,i]).filter(([o,i])=>o.kind!=='node'&&o.sh===m.sh).map(([o,i])=>{const av=(+o.n||0)-(usedT[i]||0)+(i===x.t?1:0);const fx=[o.fx1,o.fx2].filter(Boolean).map(f=>FX[f]).join('＋');
     return i===x.t?'':`<option value="${i}"${av>0?'':' disabled'}>#${NUM(mods,i)} ${esc(o.label||KIND[o.kind][0])}${fx?'・'+esc(fx):''}（${o.p}/${o.e}/${o.q}）${av>0?'':'・沒有了'}</option>`}).join('');
    const fxm=[m.fx1,m.fx2].filter(Boolean).map(f=>FX[f]).join('＋');
-   cell=`<div style="font-weight:600;font-size:14px;line-height:1.4">#${NUM(mods,x.t)} ${esc(m.label||KIND[m.kind][0])}${fxm?'・'+esc(fxm):''}（${m.p}/${m.e}/${m.q}）</div><div style="font-size:12px;color:var(--mute)">${esc(SHN[m.sh])}${locOf[k]?`・在 <b style="color:var(--ink);font-weight:600">${(()=>{const L=locOf[k],i=L.indexOf('・');return i<0?esc(L):esc(L.slice(0,i))+'・<span data-noi18n>'+esc(L.slice(i+1))+'</span>'})()}</b>${locOf[k]===tgtLabel?'（已在這台）':''}`:''}</div>${opts?`<select data-sw="${k}" aria-label="換成其他同形狀模組" style="width:100%;max-width:100%;min-height:32px;font-size:13px;margin-top:4px"><option value="" selected>換成其他同形狀模組…</option>${opts}</select>`:''}`}
+   cell=`<div style="font-weight:600;font-size:14px;line-height:1.4">${LB[k]} ${esc(m.label||KIND[m.kind][0])}${fxm?'・'+esc(fxm):''}（${m.p}/${m.e}/${m.q}）</div><div style="font-size:12px;color:var(--mute)">${esc(SHN[m.sh])}${locOf[k]?`・在 <b style="color:var(--ink);font-weight:600">${(()=>{const L=locOf[k],i=L.indexOf('・');return i<0?esc(L):esc(L.slice(0,i))+'・<span data-noi18n>'+esc(L.slice(i+1))+'</span>'})()}</b>${locOf[k]===tgtLabel?'（已在這台）':''}`:''}</div>${opts?`<select data-sw="${k}" aria-label="換成其他同形狀模組" style="width:100%;max-width:100%;min-height:32px;font-size:13px;margin-top:4px"><option value="" selected>換成其他同形狀模組…</option>${opts}</select>`:''}`}
   return`<tr><td>${cell}</td><td>${s[0].toFixed(1)}</td><td>${s[1].toFixed(1)}</td><td>${s[2].toFixed(1)}</td><td>${bon.join('、')||'—'}</td></tr>`}).join('');
  const used={};I.forEach(x=>used[x.t]=(used[x.t]||0)+1);
  const leftR=mods.map((m,i)=>[i,(+m.n)-(used[i]||0)]).filter(x=>x[1]>0);
