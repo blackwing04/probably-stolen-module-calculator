@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>模組槽排法查詢</title>
+<meta name="claude:search" content="模組槽排法計算器：輸入每塊模組的形狀、性能、效率、質量數值與詞條（頂部掛載、側邊掛載、接收器、負反饋），加上節點與模組槽形狀，頁面在瀏覽器裡搜尋分數最高的擺法並畫出格子圖。類似遊戲背包配置或俄羅斯方塊擺放最佳化工具。">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#efece6,#1d1a22);--ink:light-dark(#1d1a22,#ece8f0);--mute:light-dark(#5d5866,#a9a3b3);--panel:light-dark(#ffffff,#2a2531);--line:light-dark(#d6d1ca,#3d3746);--red:#c8473d;--yel:#c99a2e;--grn:#3f9a4a;--node:#2f8fa5;--gray:#7d7787;--acc:#2f8fa5}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+h1{font:700 clamp(28px,5vw,44px)/1.1 "Space Grotesk","Noto Sans TC",sans-serif;margin:0 0 6px}
+h2{font-size:18px;margin:0 0 10px}
+input,select,button{font:inherit;font-size:16px;color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.tabs{display:flex;gap:6px;margin:8px 16px 4px;max-width:1148px;margin-inline:auto;padding-inline:16px;border-bottom:1px solid var(--line)}
+.tabs button{font:inherit;font-size:16px;min-height:44px;padding:0 16px;border:0;border-bottom:3px solid transparent;background:transparent;color:var(--mute);cursor:pointer}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--acc);font-weight:700}
+.tabs button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.mini{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));max-width:280px;margin:8px 0}
+.mini .oc{font-size:11px}
+.tipw{position:relative;display:inline-block}
+.tipb{font:inherit;font-weight:700;font-size:16px;background:none;border:0;color:var(--ink);cursor:help;min-height:36px;padding:0;text-decoration:underline dotted}
+.tipbox{display:none;position:absolute;z-index:20;inset-inline-start:0;top:100%;width:min(360px,80vw);background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;font-weight:400;line-height:1.6;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.tipw:hover .tipbox,.tipw:focus-within .tipbox{display:block}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<style>
+main{max-width:1180px;margin:0 auto;padding:24px 16px 56px}
+.lead{color:var(--mute);margin:0 0 18px;max-width:70ch}
+.cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:20px}
+.bay{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;max-width:320px}
+.bay button{aspect-ratio:1;border:1px solid var(--line);border-radius:6px;background:var(--bg);cursor:pointer;min-height:36px}
+.bay button.on{background:var(--ink);opacity:.85}
+.pre{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.btn{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+.btn.main{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700;padding:0 22px}
+.mods{display:grid;gap:10px}
+.mod{display:grid;grid-template-columns:52px minmax(0,1fr) 40px;gap:10px;align-items:start;border:1px solid var(--line);border-radius:12px;padding:10px}
+.shp{display:grid;gap:2px;width:48px}
+.shp i{display:block;aspect-ratio:1;border-radius:2px}
+.f{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.f label{display:flex;align-items:center;gap:4px;font-size:14px;color:var(--mute)}
+.f input[type=number]{width:72px;min-height:40px;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.f select{min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 6px}
+.f input[type=checkbox]{width:20px;height:20px}
+.del{width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:18px}
+.w{display:flex;flex-wrap:wrap;gap:10px 16px}
+.w label{display:flex;flex-direction:column;font-size:14px;color:var(--mute)}
+.w input,.w select{width:110px;min-height:44px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+</style>
+<main>
+<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap"><h1>模組槽排法計算器</h1><label style="display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute)" data-noi18n><span aria-hidden="true">🌐</span><select id="lang" aria-label="Language / 語言" style="min-height:40px;font-size:15px;width:auto"><option value="en">English</option><option value="zh-TW">繁體中文</option><option value="zh-CN">简体中文</option></select></label></div>
+<div class="tabs" role="tablist" aria-label="功能"><button role="tab" id="tabB1" aria-selected="true" aria-controls="tab1">最佳排法</button><button role="tab" id="tabB2" aria-selected="false" aria-controls="tab2">新模組評估</button></div>
+<div id="tab1" role="tabpanel" aria-labelledby="tabB1">
+<p class="lead">輸入你手上的模組（含各機器的特殊模組），設好主目標和次要目標，再按「計算最佳排法」。頁面會在你的瀏覽器裡搜尋分數最高的擺法，算進頂部掛載、側邊掛載、接收器、負反饋和節點的加成。</p>
+<div class="cols">
+<div>
+<section class="card"><h2>模組</h2>
+<div class="pre" id="tbar" style="position:sticky;top:0;z-index:5;background:var(--panel);margin:0 -16px 10px;padding:8px 16px;border-bottom:1px solid var(--line)"><button class="btn" id="add">＋ 新增模組</button><button class="btn" id="sample">載入範例</button><button class="btn" id="clear">全部清空</button><label class="btn" style="display:inline-flex;align-items:center;cursor:pointer">從存檔匯入<input type="file" id="impFile" accept=".es3,.json" style="position:absolute;width:1px;height:1px;opacity:0"></label></div>
+<div style="font-size:13px;color:var(--mute);margin:0 0 4px"><div class="f" style="gap:8px"><code id="impPath" style="user-select:all;word-break:break-all">%USERPROFILE%\AppData\LocalLow\Questing Goose Studio\Probably Stolen\</code><button class="btn" id="impCopy" style="min-height:36px;font-size:14px">複製路徑</button></div>
+瀏覽器不允許網頁指定開檔視窗的起始資料夾，所以：先按「複製路徑」，再按「從存檔匯入」，在開檔視窗下方的「檔案名稱」欄貼上、按 Enter 就會跳到存檔資料夾，再選 save_數字.es3。選過一次後，瀏覽器通常會記住這個資料夾。檔案只在你的瀏覽器裡讀取，不會上傳、也不會改動。</div>
+<p id="impMsg" style="font-size:14px;margin:0" role="status"></p><div id="impPanel"></div>
+<div class="w" style="margin:4px 0 10px;align-items:flex-end"><label>模組排序<select id="sortBy" style="width:auto;min-width:190px"><option value="">不排序（照加入順序）</option><option value="func">功能（特殊模組優先）</option><option value="stat">數值</option><option value="shape">形狀</option><option value="fx">詞條</option><option value="kind">種類</option></select></label>
+<label id="LsortSub" style="display:none"><span id="sortSubL">依</span><select id="sortSub" style="width:170px"></select></label></div>
+<div style="border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:4px 0 12px"><div class="f"><label style="color:var(--ink);font-size:16px"><input type="checkbox" id="useN">使用節點（1×2，吸收相鄰模組 20%）</label><label>數量<select id="nCnt"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option></select></label></div><p id="nHint" style="margin:8px 0 0;font-size:14px;color:var(--mute)"></p></div>
+<p class="lead" style="font-size:13px;margin:0">選「種類＋形狀＋詞條」，數值會自動算好，算法與遊戲一致：先乘形狀倍率，再照詞條順序（遊戲說明裡由上到下）一個一個乘，每一步都捨去小數。退化和自學習照遊戲上目前的數值填。數值跟遊戲對不上時，可以改選「自訂」手動輸入。</p>
+<div class="mods" id="mods"></div>
+</section>
+</div>
+<div>
+<section class="card"><h2>模組槽</h2>
+<div class="bay" id="bay" aria-label="點格子切換可用或不可用"></div>
+<div class="pre"><button class="btn" data-m="full">7×5 全格</button><button class="btn" data-m="corner">去四角（31 格）</button><button class="btn" data-m="ring">環形（26 格）</button></div>
+</section>
+<section class="card"><h2>目標</h2>
+<div class="w">
+<label>主目標<select id="gMain" style="width:auto"><option value="q">質量為主</option><option value="s">速度為主</option><option value="e">省電為主</option></select></label>
+
+<label id="LgQ"><span>質量至少（%）<span class="tipw" style="margin-inline-start:4px"><button type="button" class="tipb" style="font-size:14px;font-weight:400;text-decoration:none;min-height:24px" aria-label="說明" aria-describedby="tipQ">ⓘ</button><span class="tipbox" role="tooltip" id="tipQ">填 0 或空白：質量越高越好。<br>填數字：質量至少要到這個值，達標後剩下的空間照次要目標排。</span></span></span><input type="number" id="gQ" placeholder="不限"></label>
+<label id="LgM" style="flex-direction:row;align-items:center;gap:6px;color:var(--ink);min-height:44px;align-self:flex-end"><input type="checkbox" id="gMach" style="width:20px;height:20px">設備為淨水器</label>
+<label id="LgB">機器基礎速度（/天）<input type="number" id="gBase" min="0" placeholder="例：24"></label>
+<label id="LgT"><span>目標速度（/天）<span class="tipw" style="margin-inline-start:4px"><button type="button" class="tipb" style="font-size:14px;font-weight:400;text-decoration:none;min-height:24px" aria-label="說明" aria-describedby="tipT">ⓘ</button><span class="tipbox" role="tooltip" id="tipT">填 0 或空白：性能（速度）越高越好。<br>填數字：速度至少要到這個值，達標後剩下的空間照次要目標排。</span></span></span><input type="number" id="gTgt" min="0" placeholder="例：60"></label>
+<label>機器基礎耗電（/天，可空）<input type="number" id="gPow" min="0" placeholder="例：8"></label>
+<label>次要目標<select id="gSec" style="width:190px"></select></label>
+<label id="LgSM">質量至少保留（%）<input type="number" id="gSM" placeholder="不限"></label>
+<label id="LgSS">速度至少保留（/天）<input type="number" id="gSS" min="1" placeholder="不限"></label>
+<label>搜尋時間<select id="tl" style="width:190px"><option value="5000">5 秒（快）</option><option value="15000">15 秒（建議）</option><option value="30000">30 秒</option><option value="60000">60 秒（最準）</option></select></label>
+<div style="display:flex;flex-direction:column;gap:2px;width:100%"><label style="flex-direction:row;align-items:center;gap:6px;color:var(--ink);min-height:32px"><input type="checkbox" id="xDeg" style="width:20px;height:20px">排除「退化」模組（每次使用正面數值會下降 1%）</label><label style="flex-direction:row;align-items:center;gap:6px;color:var(--ink);min-height:32px"><input type="checkbox" id="xOc2" style="width:20px;height:20px">排除「過載」模組（每次使用 10% 會損壞）</label></div>
+</div>
+<p id="gNote" class="lead" style="font-size:13px;margin:8px 0 0"></p>
+<div class="pre" style="align-items:center"><button class="btn main" id="run">計算最佳排法</button><span id="runst" style="font-size:14px;color:var(--mute)"></span></div>
+</section>
+</div></div>
+<style>
+.res{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:900px){.res{grid-template-columns:minmax(0,1fr)}}
+#out{display:grid;gap:0;width:100%;max-width:560px;margin:0 auto}
+.oc{aspect-ratio:1;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:clamp(12px,2.4vw,17px)}
+.oc.x{background:transparent}.oc.e{background:repeating-linear-gradient(45deg,transparent 0 6px,var(--line) 6px 8px)}
+.tot{display:flex;flex-wrap:wrap;gap:18px;margin:14px 0}
+.tot div{font-size:14px;color:var(--mute)}.tot b{display:block;font:700 28px "Space Grotesk",sans-serif;color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:start;padding:6px 6px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-weight:400}
+#status{font-size:14px;color:var(--mute);min-height:1.5em}
+.chip{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:6px;vertical-align:-1px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style>
+<section class="card" id="result" style="margin:0 16px 40px;max-width:1148px;margin-inline:auto;scroll-margin-top:16px"><h2>結果</h2>
+<p id="status">按「計算最佳排法」開始。</p>
+<div class="res"><div><div id="out"></div>
+<div class="tot"><div>性能<b id="tP">–</b></div><div>效率<b id="tE">–</b></div><div>質量<b id="tQ">–</b></div><div id="dSp">速度<b id="tSp">–</b></div><div id="dPw">耗電<b id="tPw">–</b></div></div>
+<p style="font-size:13px;color:var(--mute);margin:0"><span class="chip" style="background:var(--red)"></span>性能為主 <span class="chip" style="background:var(--yel)"></span>質量為主 <span class="chip" style="background:var(--grn)"></span>效率為主 <span class="chip" style="background:var(--node)"></span>節點 <span class="chip" style="background:var(--gray)"></span>特殊／只有負值　格子上的數字＝左邊模組列表的編號</p></div>
+<div><table class="stack"><thead><tr><th>編號</th><th>擺放後性能</th><th>效率</th><th>質量</th><th>拿到的加成</th></tr></thead><tbody id="tb"></tbody></table>
+<div id="left" style="font-size:14px;color:var(--mute)"></div></div></div>
+<div id="applyBox"></div>
+</section>
+</div>
+<div id="tab2" role="tabpanel" aria-labelledby="tabB2" hidden>
+<p class="lead">在店裡或拿到一塊新模組時，輸入它的數值，算算看它放進哪台機器提升最多，或是根本不值得買。這頁只用來評估，不會改動「最佳排法」那頁的任何設定。</p>
+<div class="cols"><div>
+<section class="card"><h2>要評估的模組</h2><div class="mods" id="cand"></div></section>
+</div><div>
+<section class="card"><h2>跟什麼比較</h2>
+<div class="f" style="flex-direction:column;align-items:flex-start;gap:8px">
+<label style="color:var(--ink)"><input type="radio" name="evSrc" value="list" checked>「最佳排法」頁目前的模組清單（照那頁的模組槽和目標）</label>
+<label style="color:var(--ink)"><input type="radio" name="evSrc" value="mach">存檔裡的機器（要先在「最佳排法」頁從存檔匯入）</label>
+</div>
+<div id="evMach" style="margin-top:10px"></div>
+<div class="w" style="margin-top:10px"><label>每次搜尋時間<select id="evTl" style="width:170px"><option value="700">0.7 秒（快）</option><option value="1500" selected>1.5 秒</option><option value="3000">3 秒（較準）</option></select></label></div>
+<div class="pre" style="align-items:center"><button class="btn main" id="evGo">評估</button><span id="evProg" style="font-size:14px;color:var(--mute)" role="status"></span></div>
+</section>
+</div></div>
+<section class="card" style="margin:0 16px 40px;max-width:1148px;margin-inline:auto"><h2>評估結果</h2>
+<p id="evSum" style="font-size:15px">還沒評估。</p>
+<div id="evOut"></div>
+</section>
+</div>
+</main>
+<script type="text/plain" id="slv">
+// Module bay layout solver: branch and bound over first empty cell.
+// types: [{id, cells:[[r,c],...], b:[p,e,q], node, top, left, rec, nf, count, must}]
+// mask: array of strings, '#' usable. w: [wp,we,wq]. qmin: number or null.
+// obj: {kind:'lin', w:[wp,we,wq]} or {kind:'bal', i, j}; cons: {i, min} or null
+function solveBay(mask, types, obj, cons, timeLimitMs, onProgress) {
+  const w = obj.kind === 'bal' ? [0, 1, 2].map(j => (j === obj.i || j === obj.j) ? 1 : 0) : obj.w;
+  const scoreOf = t => obj.kind === 'bal' ? Math.min(t[obj.i], t[obj.j]) + 0.001 * (t[obj.i] + t[obj.j]) : obj.kind === 'cap' ? Math.min(t[obj.i], obj.cap) + 0.001 * (obj.j != null ? t[obj.j] : 0) : w[0] * t[0] + w[1] * t[1] + w[2] * t[2];
+  const ubOf = x => obj.kind === 'bal' ? 0.501 * x : x;
+  const H = mask.length, W = mask[0].length;
+  const usable = [];
+  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) usable.push(mask[r][c] === '#');
+  const N = H * W;
+  const norm = cs => { const mr = Math.min(...cs.map(x => x[0])), mc = Math.min(...cs.map(x => x[1])); return cs.map(([r, c]) => [r - mr, c - mc]).sort((a, b) => a[0] - b[0] || a[1] - b[1]); };
+  const rots = cs => { const out = []; let cur = cs; for (let k = 0; k < 4; k++) { const n = norm(cur); const key = JSON.stringify(n); if (!out.some(o => o.key === key)) out.push({ key, cells: n }); cur = cur.map(([r, c]) => [c, -r]); } return out.map(o => o.cells); };
+  const T0 = types.map((t, id) => {
+    const v = w[0] * t.b[0] + w[1] * t.b[1] + w[2] * t.b[2];
+    return Object.assign({}, t, { size: t.cells.length, rots: rots(t.cells), v, srcId: id });
+  });
+  const T = obj.evalInst ? T0 : T0.filter(t => t.node || t.must || t.v > 0 || (cons && t.b[cons.i] > 0) || t.nf);
+  const idMap = T.map(t => t.srcId);
+  const nNodes = T.filter(t => t.node).reduce((a, t) => a + t.count, 0);
+  // bonus bound over all instances
+  function bonusB(val) {
+    const posVals = [];
+    T.forEach(t => { if (!t.node) for (let i = 0; i < t.count; i++) posVals.push(Math.max(0, val(t))); });
+    posVals.sort((a, b) => b - a);
+    const top4 = posVals.slice(0, 4).reduce((a, x) => a + x, 0);
+    let bb = 0;
+    T.forEach(t => {
+      const pv = Math.max(0, val(t));
+      if (t.node) bb += t.count * (0.2 * top4 + pv);
+      else bb += t.count * pv * (0.2 * (t.top ? 1 : 0) + 0.2 * (t.left ? 1 : 0) + 0.1 * (t.rec ? Math.min(nNodes, 4) : 0));
+    });
+    return { bb, top4 };
+  }
+  const BB = bonusB(t => t.v), bonusBound = BB.bb, top4 = BB.top4;
+  const cv = t => cons ? t.b[cons.i] : 0;
+  const bonusC = cons ? bonusB(cv).bb : 0;
+  const cnt = T.map(t => t.count);
+  const grid = new Int16Array(N).fill(-1); // instance index, -2 empty-by-choice
+  for (let i = 0; i < N; i++) if (!usable[i]) grid[i] = -3;
+  const inst = []; // {t, cells}
+  let best = -Infinity, bestGrid = null, bestInst = null, bestTot = null; let ownFound = false;
+  const start = Date.now(); let timedOut = false, nodesVisited = 0, bestAt = 0;
+  if (obj.evalInst) {
+    obj.evalInst.forEach((x, k) => { inst.push({ t: x.t, cells: x.cells.slice() }); x.cells.forEach(c => { grid[c] = k; }); });
+    for (let i = 0; i < N; i++) if (usable[i] && grid[i] === -1) grid[i] = -2;
+    const ev = evaluate();
+    return { best: scoreOf(ev.tot), ev, grid: Array.from(grid), inst: inst.map(x => ({ t: x.t, cells: x.cells.slice() })), H, W, edited: true };
+  }
+  // seed with the best layout that uses no nodes, so allowing nodes can never make the answer worse
+  if (nNodes > 0 && !obj.noSeed) {
+    const r0 = solveBay(mask, types.map(t => t.node ? Object.assign({}, t, { count: 0 }) : t), Object.assign({}, obj, { noSeed: true, fallback: true }), cons, timeLimitMs * 0.35);
+    if (r0.inst) {
+      const rev = new Map(idMap.map((id, i) => [id, i]));
+      if (r0.inst.every(x => rev.has(x.t))) {
+        best = r0.best; bestGrid = r0.grid.slice(); bestInst = r0.inst.map(x => ({ t: rev.get(x.t), cells: x.cells.slice() })); bestTot = r0.ev; bestAt = r0.bestAt;
+      }
+    }
+  }
+  // order types by value density desc, nodes after modules with positive value
+  const dens = (t, lam) => (t.must ? 1e9 : 0) + (t.node ? 0.1 * top4 / t.size : (t.v + lam * cv(t)) / t.size);
+  const mkOrder = (lam, noise) => T.map((t, i) => i).sort((a, b) => dens(T[b], lam) * (noise ? noise[b] : 1) - dens(T[a], lam) * (noise ? noise[a] : 1));
+  let order = mkOrder(cons ? 100 : 0);
+  let roundLimit = Infinity, roundCount = 0;
+  const mustLeft = () => T.reduce((a, t, i) => a + (t.must ? cnt[i] * t.size : 0), 0);
+  function knapsack(free, val) {
+    val = val || (t => t.v);
+    const items = [];
+    T.forEach((t, i) => { const v = val(t); if (cnt[i] > 0 && v > 0 && !t.node) items.push([v / t.size, t.size, cnt[i]]); });
+    items.sort((a, b) => b[0] - a[0]);
+    let s = 0;
+    for (const [d, sz, c] of items) { const take = Math.min(free, sz * c); s += d * take; free -= take; if (free <= 0) break; }
+    return s;
+  }
+  function evaluate() {
+    const M = inst.length;
+    const nb = inst.map(() => new Set());
+    const touchTop = new Array(M).fill(false), touchLeft = new Array(M).fill(false);
+    for (let k = 0; k < M; k++) for (const i of inst[k].cells) {
+      const r = (i / W) | 0, c = i % W;
+      if (r === 0 || !usable[i - W]) { if (r === 0) touchTop[k] = true; }
+      if (c === 0) touchLeft[k] = true;
+      for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const rr = r + dr, cc = c + dc; if (rr < 0 || rr >= H || cc < 0 || cc >= W) continue;
+        const q = grid[rr * W + cc]; if (q >= 0 && q !== k) nb[k].add(q);
+      }
+    }
+    // edges count only on the bay's outermost row 0 / column 0 (a blocked corner does not make the next cell an edge)
+    const tot = [0, 0, 0];
+    const per = [];
+    for (let k = 0; k < M; k++) {
+      const t = T[inst[k].t]; const s = t.b.slice();
+      if (t.node) {
+        for (const q of nb[k]) { const u = T[inst[q].t]; if (u.node) continue; for (let j = 0; j < 3; j++) s[j] += 0.2 * u.b[j]; }
+        for (let j = 0; j < 3; j++) s[j] = Math.trunc(Math.round(s[j] * 1e6) / 1e6);
+      } else {
+        let nodeNb = 0; for (const q of nb[k]) if (T[inst[q].t].node) nodeNb++;
+        const mult = 1 + (t.top && touchTop[k] ? 0.2 : 0) + (t.left && touchLeft[k] ? 0.2 : 0) + (t.rec ? 0.1 * nodeNb : 0);
+        for (let j = 0; j < 3; j++) s[j] = Math.trunc(Math.round(t.b[j] * mult * 1e6) / 1e6);
+        if (t.nf) for (const q of nb[k]) { const u = T[inst[q].t]; for (let j = 0; j < 3; j++) if (u.b[j] < 0) s[j] += Math.trunc(0.25 * u.b[j]); }
+      }
+      per.push(s); for (let j = 0; j < 3; j++) tot[j] += s[j];
+    }
+    return { tot, per, touchTop, touchLeft };
+  }
+  function dfs(i, placedV, free, emp, placedC) {
+    if (timedOut) return;
+    if (++roundCount > roundLimit) { timedOut = true; return; }
+    if ((++nodesVisited & 4095) === 0) { if (Date.now() - start > timeLimitMs) { timedOut = true; return; } if (onProgress) onProgress(nodesVisited, best); }
+    while (i < N && grid[i] !== -1) i++;
+    if (mustLeft() > free) return;
+    let unplaced = 0; for (let j = 0; j < T.length; j++) unplaced += cnt[j] * T[j].size;
+    if (free - unplaced > emp) return;
+    if (cons && placedC + knapsack(free, cv) + bonusC < cons.min - 1e-9) return;
+    const ub = ubOf(placedV + knapsack(free) + bonusBound);
+    if (ub <= best + 1e-9) return;
+    if (i >= N) {
+      if (mustLeft() > 0) return;
+      const ev = evaluate();
+      if (cons && ev.tot[cons.i] < cons.min - 1e-9) return;
+      const sc = scoreOf(ev.tot);
+      if (sc > best + 1e-9) { ownFound = true; bestAt = Date.now() - start; best = sc; bestGrid = Array.from(grid); bestInst = inst.map(x => ({ t: x.t, cells: x.cells.slice() })); bestTot = ev; }
+      return;
+    }
+    const r0 = (i / W) | 0, c0 = i % W;
+    for (const ti of order) {
+      if (cnt[ti] === 0) continue;
+      const t = T[ti];
+      for (const rot of t.rots) {
+        const [ar, ac] = rot[0];
+        const cells = [];
+        let ok = true;
+        for (const [r, c] of rot) {
+          const rr = r0 + r - ar, cc = c0 + c - ac;
+          if (rr < 0 || rr >= H || cc < 0 || cc >= W) { ok = false; break; }
+          const idx = rr * W + cc; if (grid[idx] !== -1) { ok = false; break; }
+          cells.push(idx);
+        }
+        if (!ok) continue;
+        const k = inst.length; inst.push({ t: ti, cells });
+        for (const x of cells) grid[x] = k;
+        cnt[ti]--;
+        dfs(i + 1, placedV + t.v, free - t.size, emp, placedC + cv(t));
+        cnt[ti]++;
+        for (const x of cells) grid[x] = -1;
+        inst.pop();
+        if (timedOut) return;
+      }
+    }
+    if (emp > 0) { grid[i] = -2; dfs(i + 1, placedV, free - 1, emp - 1, placedC); grid[i] = -1; }
+  }
+  const freeCells = usable.filter(Boolean).length;
+  const totalCells = T.reduce((a, t) => a + t.count * t.size, 0);
+  const eMin = Math.max(0, freeCells - totalCells);
+  // empties budget escalates when nothing fits (e.g. squares in an odd-width bay)
+  const budgets = [];
+  for (const d of [3, 7, 12, 20]) if (eMin + d < freeCells) budgets.push(eMin + d);
+  budgets.push(freeCells);
+  let maxE = budgets[0];
+  for (let bi = 0; bi < budgets.length; bi++) {
+    maxE = budgets[bi];
+    const tEnd = bi === budgets.length - 1 ? timeLimitMs : (Date.now() - start) + (timeLimitMs - (Date.now() - start)) * (ownFound ? 0 : 0.5);
+    let rounds = 0, finished = false;
+    const sliceStart = Date.now() - start;
+    while (Date.now() - start < sliceStart + (tEnd - sliceStart) * 0.5) {
+      timedOut = false; roundCount = 0; roundLimit = 300000;
+      if (rounds > 0) { const noise = T.map(() => 0.6 + 0.8 * Math.random()); order = mkOrder(cons ? [100, 3, 1, 0.3][rounds % 4] : 0, noise); }
+      dfs(0, 0, freeCells, maxE, 0); rounds++;
+      if (!timedOut) { finished = true; break; }
+    }
+    if (!finished) {
+      const lim = timeLimitMs; timeLimitMs = tEnd;
+      timedOut = false; roundLimit = Infinity; roundCount = 0; order = mkOrder(cons ? 1 : 0); dfs(0, 0, freeCells, maxE, 0);
+      timeLimitMs = lim;
+    }
+    if (ownFound && bi < budgets.length - 1 && Date.now() - start < timeLimitMs) {
+      timedOut = false; roundLimit = Infinity; roundCount = 0; order = mkOrder(cons ? 1 : 0); dfs(0, 0, freeCells, maxE, 0);
+    }
+    if (ownFound || Date.now() - start >= timeLimitMs) break;
+  }
+  maxE++;
+  var emptiesTried = maxE - 1;
+  // prefer plain modules: swap a placed module with effects for an unused one with the same shape and stats but fewer effects, if the score does not drop
+  if (bestInst) {
+    grid.set(bestGrid); inst.length = 0; bestInst.forEach(x => inst.push({ t: x.t, cells: x.cells.slice() }));
+    const fxn = t => (t.top ? 1 : 0) + (t.left ? 1 : 0) + (t.rec ? 1 : 0) + (t.nf ? 1 : 0);
+    const shp = t => JSON.stringify(t.rots.map(r => JSON.stringify(r)).sort());
+    const left = T.map(t => t.count); inst.forEach(x => left[x.t]--);
+    for (let k = 0; k < inst.length; k++) {
+      const a = T[inst[k].t]; if (a.node || !fxn(a)) continue;
+      let bi = -1;
+      T.forEach((b, j) => { if (j !== inst[k].t && left[j] > 0 && !b.node && fxn(b) < fxn(a) && b.b[0] === a.b[0] && b.b[1] === a.b[1] && b.b[2] === a.b[2] && shp(b) === shp(a) && (bi < 0 || fxn(b) < fxn(T[bi]))) bi = j; });
+      if (bi < 0) continue;
+      const old = inst[k].t; inst[k].t = bi;
+      const ev = evaluate(), ok = !cons || ev.tot[cons.i] >= cons.min - 1e-9, sc = scoreOf(ev.tot);
+      if (ok && sc >= best - 1e-9) { left[old]++; left[bi]--; best = Math.max(best, sc); bestTot = ev; k--; } else inst[k].t = old;
+    }
+    bestGrid = Array.from(grid); bestInst = inst.map(x => ({ t: x.t, cells: x.cells.slice() }));
+  }
+  // drop nodes that add nothing (no stat gain and no receiver bonus) so the layout shows no useless nodes
+  if (bestInst) {
+    grid.set(bestGrid); inst.length = 0; bestInst.forEach(x => inst.push({ t: x.t, cells: x.cells.slice() }));
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (let k = inst.length - 1; k >= 0; k--) {
+        if (!T[inst[k].t].node) continue;
+        const rem = inst[k];
+        for (const c of rem.cells) grid[c] = -2;
+        inst.splice(k, 1);
+        for (let i = 0; i < N; i++) if (grid[i] > k) grid[i]--;
+        const ev = evaluate();
+        const ok = !cons || ev.tot[cons.i] >= cons.min - 1e-9;
+        const sc = scoreOf(ev.tot);
+        if (ok && sc >= best - 1e-9) { best = sc; bestTot = ev; changed = true; break; }
+        for (let i = 0; i < N; i++) if (grid[i] >= k) grid[i]++;
+        inst.splice(k, 0, rem);
+        for (const c of rem.cells) grid[c] = k;
+      }
+    }
+    bestGrid = Array.from(grid); bestInst = inst.map(x => ({ t: x.t, cells: x.cells.slice() }));
+  }
+  if (bestInst) bestInst.forEach(x => { x.t = idMap[x.t]; });
+  if (!bestInst && cons && !obj.fallback) {
+    const unit = [0, 0, 0]; unit[cons.i] = 1;
+    const r = solveBay(mask, types, { kind: 'lin', w: unit, fallback: true }, null, Math.max(3000, timeLimitMs * 0.5), onProgress);
+    r.infeasible = true; return r;
+  }
+  return { bestAt, emptiesTried, best, grid: bestGrid, inst: bestInst, ev: bestTot, timedOut, nodesVisited, ms: Date.now() - start, H, W };
+}
+
+onmessage=e=>{const d=e.data;const r=solveBay(d.mask,d.types,d.obj,d.cons,d.tl,(n,b)=>postMessage({prog:n,best:b}));postMessage({done:r});};
+</script>
+<script>
+{
+const SH={sq:['2×2 方塊',[[0,0],[0,1],[1,0],[1,1]]],C:['C 形',[[0,0],[0,1],[1,0],[2,0],[2,1]]],Pm:['P 形',[[0,0],[0,1],[1,0],[1,1],[2,1]]],T:['T 形',[[0,0],[0,1],[0,2],[1,1]]],L3:['L 形 3 格',[[0,0],[1,0],[1,1]]],J4:['L 形 4 格',[[0,1],[1,1],[2,0],[2,1]]],I4:['長條 4 格',[[0,0],[1,0],[2,0],[3,0]]],I3:['長條 3 格',[[0,0],[1,0],[2,0]]],N2:['節點',[[0,0],[1,0]]]};
+const MASKS={full:['#######','#######','#######','#######','#######'],corner:['.#####.','#######','#######','#######','.#####.'],ring:['.#####.','###.###','##...##','###.###','.#####.']};
+const KIND={perf:['性能模組',[16,0,0],'basic'],eff:['效率模組',[0,16,0],'basic'],qual:['質量模組',[0,0,8],'basic'],oc:['超頻模組',[36,-44,0],'adv'],eco:['環保模組',[-16,32,0],'adv'],ref:['精煉模組',[-8,-15,25],'adv'],str:['流線化模組',[8,25,-16],'adv'],node:['節點（中）',[0,0,0],'node'],
+ sp_metal:['金屬打印模組',[0,-50,0],'special','I4','3D 打印機'],sp_cnc:['計算機數控模組',[-25,-25,0],'special','I4','3D 打印機'],sp_melee:['近戰武器批量打印模組',[-50,-50,0],'special','I4','3D 打印機'],
+ sp_blast:['熔爐模組（高爐）',[0,-100,0],'special','I4','熔爐'],sp_junk:['熔爐模組（垃圾處理）',[0,0,0],'special','I4','熔爐'],
+ sp_alarm:['警報發射器模組',[0,-50,0],'special','I4','警報器'],sp_solv:['蒸發器溶劑回收模組',[0,-25,50],'special','I4','蒸發器'],sp_chem:['化學設備模組',[0,0,0],'special','sq','化學設備'],
+ sp_nutri:['營養果水耕模組',[-10,-10,0],'special','I4','水耕系統'],sp_dcn:['夢菇中和水耕模組',[15,15,0],'special','I4','水耕系統'],sp_loom:['棉花自動織布水耕模組',[-50,-100,0],'special','I4','水耕系統'],sp_night:['夢魘菇水耕模組',[-33,-50,0],'special','I4','水耕系統'],sp_fill:['填充草生產水耕模組',[0,-25,0],'special','I4','水耕系統'],sp_reed:['水蘆葦濾芯水耕模組',[0,-25,0],'special','I4','水耕系統'],sp_smug:['水耕走私模組',[0,0,0],'special','I4','水耕系統'],
+ custom:['自訂（手動輸入數值）',[0,0,0],'custom']};
+const FAMSH={basic:[['sq',1],['J4',1],['T',1],['L3',0.75]],adv:[['sq',1],['C',1.25],['Pm',1.25]],node:[['N2',1]],custom:[['sq',1],['J4',1],['T',1],['L3',1],['C',1],['Pm',1],['I4',1],['I3',1],['N2',1]]};
+const SHN={sq:'2×2 方塊',J4:'L 形（4 格）',T:'T 形（4 格）',L3:'轉角（3 格）',C:'C 形（5 格）',Pm:'P 形（5 格）',I4:'長條 4 格',I3:'長條 3 格',N2:'節點 1×2'};
+const FX={prem:'優質 ×1.2',inf:'劣質 ×0.8',oc2:'過載 ×2',deg:'退化 ×2',la:'自學習算法',nf:'負反饋 ×1.25',rec:'接收器',top:'頂部掛載',side:'側邊掛載（左）'};
+const CLASH={la:['deg','oc2','prem','inf','nf'],deg:['la'],oc2:['la'],prem:['la','inf'],inf:['la','prem'],nf:['la']};
+const tr=x=>Math.trunc(Math.round(x*1e6)/1e6);
+function derive(m){
+ if(!KIND[m.kind])m.kind='custom';
+ const fam=KIND[m.kind][2],opts=fam==='special'?[[KIND[m.kind][3],1]]:FAMSH[fam];
+ if(!opts.some(o=>o[0]===m.sh))m.sh=opts[0][0];
+ if(fam==='special'){m.fx1='';m.fx2=''}
+ const fx=[m.fx1,m.fx2].filter(f=>f&&FX[f]);
+ m.top=fx.includes('top')?1:0;m.left=fx.includes('side')?1:0;m.rec=fx.includes('rec')?1:0;m.nf=fx.includes('nf')?1:0;
+ if(m.kind==='node'){m.p=0;m.e=0;m.q=0;return}
+ if(m.kind==='custom')return;
+ const mul=opts.find(o=>o[0]===m.sh)[1];let v=KIND[m.kind][1].map(x=>tr(x*mul));
+ for(const f of fx){const mm={prem:1.2,inf:0.8,oc2:2,deg:2,nf:1.25}[f];if(mm)v=v.map(x=>tr(x*mm))}
+ const u=Math.max(0,+m.uses|0);
+ if(fx.includes('deg'))v=v.map(x=>x>0?Math.max(0,x-u):x);
+ if(fx.includes('la'))v=v.map(x=>x>0?Math.min(u,2*x):Math.min(0,x+u));
+ if(fx.includes('deg')||fx.includes('la'))['cp','ce','cq'].forEach((k,j)=>{if(m[k]!==undefined&&m[k]!=='')v[j]=+m[k]});
+ [m.p,m.e,m.q]=v;
+}
+const mk=(kind,sh,fx1,fx2,n,extra)=>Object.assign({kind,sh,fx1:fx1||'',fx2:fx2||'',uses:0,n:n||1,must:0,p:0,e:0,q:0},extra||{});
+const SAMPLE=[mk('oc','sq','prem','rec'),mk('oc','sq','top'),mk('oc','Pm','side'),mk('perf','sq','','',3),mk('perf','T','top','rec'),mk('perf','J4')];
+const def=()=>({useN:true,nCnt:2,mods:SAMPLE.map(m=>({...m})),bay:MASKS.full.join('').split('').map(c=>c==='#'),gMain:'s',gQ:'',gBase:24,gTgt:60,gPow:8,gSec:'q',tl:'15000'});
+let S;
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+function save(){try{localStorage.setItem('bayCalc',JSON.stringify(S))}catch(e){}if(typeof analyze==='function')analyze()}
+function shapeHTML(k,color){const cs=SH[k][1];const h=Math.max(...cs.map(x=>x[0]))+1,w=Math.max(...cs.map(x=>x[1]))+1;let s=`<div class="shp" style="grid-template-columns:repeat(${Math.max(w,1)},10px)">`;for(let r=0;r<h;r++)for(let c=0;c<w;c++)s+=`<i style="background:${cs.some(x=>x[0]===r&&x[1]===c)?color:'transparent'}"></i>`;return s+'</div>'}
+function colorOf(m){if(m.kind==='node'||m.sh==='N2')return'var(--node)';const p=Math.max(0,m.p),e=Math.max(0,m.e),q=Math.max(0,m.q);if(q>=p&&q>=e&&q>0)return'var(--yel)';if(e>p&&e>0)return'var(--grn)';if(p>0)return'var(--red)';return'var(--gray)'}
+function kindOpts(sel){const o=(k,v)=>`<option value="${k}"${k===sel?' selected':''}>${esc(v)}</option>`;const E=Object.entries(KIND);
+ const g1=E.filter(([k,v])=>v[2]==='basic'||v[2]==='adv').map(([k,v])=>o(k,v[0])).join('');
+ const by={};E.filter(([k,v])=>v[2]==='special').forEach(([k,v])=>(by[v[4]]=by[v[4]]||[]).push(o(k,v[0])));
+ return`<optgroup label="通用模組">${g1}</optgroup>`+Object.entries(by).map(([mc,os])=>`<optgroup label="特殊：${mc}">${os.join('')}</optgroup>`).join('')+o('custom',KIND.custom[0])}
+const KORD=Object.keys(KIND);
+const FAMORD={special:0,adv:1,basic:2,custom:3,node:4};
+const cellsOf=k=>SH[k]?SH[k][1].length:0;
+function sortSubOpts(){const by=S.sortBy;
+ if(by==='stat')return[['p','性能（高到低）'],['e','效率（高到低）'],['q','質量（高到低）']];
+ if(by==='shape')return[['size','格數（大到小）']].concat(Object.keys(SHN).filter(k=>k!=='N2'&&k!=='I3').map(k=>[k,SHN[k]+' 優先']));
+ return null}
+function applySort(){const by=S.sortBy;if(!by)return;const sub=S.sortSub;
+ const kind=m=>KORD.indexOf(m.kind),fam=m=>FAMORD[KIND[m.kind][2]]??9,nfx=m=>[m.fx1,m.fx2].filter(Boolean).length;
+ const fxKey=m=>{const f=[m.fx1,m.fx2].filter(Boolean).sort();return f.length?f.join('+'):'~'};
+ const key={func:m=>[fam(m),kind(m)],
+  stat:m=>[-(+m[sub||'p']||0),kind(m)],
+  shape:m=>sub&&sub!=='size'?[m.sh===sub?0:1,-cellsOf(m.sh),kind(m)]:[-cellsOf(m.sh),m.sh,kind(m)],
+  fx:m=>[nfx(m)?0:1,fxKey(m),kind(m)],
+  kind:m=>[kind(m),m.sh]}[by];
+ if(!key)return;
+ const cmp=(a,b)=>{const x=key(a),y=key(b);for(let i=0;i<x.length;i++){if(x[i]<y[i])return-1;if(x[i]>y[i])return 1}return 0};
+ S.mods=S.mods.map((m,i)=>[m,i]).sort((a,b)=>cmp(a[0],b[0])||a[1]-b[1]).map(x=>x[0])}
+function renderSort(){$('sortBy').value=S.sortBy||'';const o=sortSubOpts();$('LsortSub').style.display=o?'':'none';
+ if(o){if(!o.some(x=>x[0]===S.sortSub))S.sortSub=o[0][0];$('sortSub').innerHTML=o.map(([k,v])=>`<option value="${k}"${k===S.sortSub?' selected':''}>${esc(v)}</option>`).join('');$('sortSubL').textContent=S.sortBy==='stat'?'依哪個數值':'依形狀'}}
+function modRow(m,i,cand){const fam=KIND[m.kind][2],fxs=[m.fx1,m.fx2];
+  const fxSel=j=>{const other=fxs[1-j];return`<select data-k="fx${j+1}"><option value="">（無詞條）</option>${Object.entries(FX).filter(([k])=>!(other&&(k===other||(CLASH[other]||[]).includes(k)))).map(([k,v])=>`<option value="${k}"${k===fxs[j]?' selected':''}>${v}</option>`).join('')}</select>`};
+  const stat=(n,v)=>`<span style="font-size:14px;color:${v<0?'var(--red)':'var(--ink)'}">${n} ${v>0?'+':''}${v}</span>`;
+  return`<div class="mod" data-i="${i}">${shapeHTML(m.sh,colorOf(m))}<div class="f">
+ <b style="width:100%">${cand?'新模組':'#'+(i+1)}${m.label?` <span style="font-weight:400;font-size:14px;color:var(--mute)">${esc(m.label)}</span>`:''}</b>
+ <label>種類<select data-k="kind">${kindOpts(m.kind,cand)}</select></label>
+ ${fam==='special'?`<span style="font-size:14px;color:var(--mute)">形狀：${SHN[m.sh]}（固定）・${esc(KIND[m.kind][4])}專用，不會有詞條</span>`:`<label>形狀<select data-k="sh">${FAMSH[fam].map(([k])=>`<option value="${k}"${k===m.sh?' selected':''}>${SHN[k]}</option>`).join('')}</select></label>`}
+ ${fam==='special'?'':fam==='node'?'<span style="font-size:14px;color:var(--mute)">輔助節點：吸收相鄰模組 20%</span>':`<label>詞條${fxSel(0)}</label><label>詞條${fxSel(1)}</label>`}
+ ${(fxs.includes('deg')||fxs.includes('la'))?`<span style="width:100%;font-size:13px;color:var(--mute)">${fxs.includes('deg')?'退化':'自學習'}的數值會隨使用改變：照遊戲說明視窗填目前的數值，有「基礎」就填括號裡的基礎值。空白就用滿值計算。</span><label>目前性能<input type="number" data-k="cp" value="${esc(m.cp??'')}" placeholder="${m.p}"></label><label>目前效率<input type="number" data-k="ce" value="${esc(m.ce??'')}" placeholder="${m.e}"></label><label>目前質量<input type="number" data-k="cq" value="${esc(m.cq??'')}" placeholder="${m.q}"></label>`:''}
+ ${m.kind==='custom'?`<label>性能<input type="number" data-k="p" value="${esc(m.p)}"></label><label>效率<input type="number" data-k="e" value="${esc(m.e)}"></label><label>質量<input type="number" data-k="q" value="${esc(m.q)}"></label>`:(fam==='node'?'':`<span style="display:flex;gap:10px;width:100%">${stat('性能',m.p)}${stat('效率',m.e)}${stat('質量',m.q)}</span>`)}
+ ${cand?'':`<label>數量<input type="number" data-k="n" min="1" max="10" value="${esc(m.n)}"></label>
+ <label><input type="checkbox" data-k="must"${m.must?' checked':''}>必放</label>`}</div>
+ ${cand?'':`<button class="del" aria-label="刪除模組 ${i+1}">×</button>`}</div>`}
+function renderMods(){
+ S.mods.forEach(derive);
+ $('mods').innerHTML=S.mods.map((m,i)=>modRow(m,i)).join('');
+}
+function renderBay(){$('bay').innerHTML=S.bay.map((on,i)=>`<button class="${on?'on':''}" data-b="${i}" aria-label="第${Math.floor(i/7)+1}列第${i%7+1}格 ${on?'可用':'不可用'}"></button>`).join('')}
+function renderN(){$('useN').checked=!!S.useN;$('nCnt').value=String(S.nCnt||2);$('nCnt').disabled=!S.useN}
+$('useN').addEventListener('change',()=>{S.useN=$('useN').checked;renderN();save()});
+$('nCnt').addEventListener('change',()=>{S.nCnt=+$('nCnt').value;save()});
+const SEC={e:[['none','無'],['p','性能'],['q','質量']],q:[['p','性能（做得更快）'],['e','效率（更省電）'],['bal','性能、效率平衡']],s:[['q','質量'],['e','效率（更省電）'],['bal','質量、效率平衡']]};
+function capEff(){const b=+S.gPow;if(!(b>0))return null;return Math.ceil((b-1)*100/b-1e-9)}
+function needEff(){const b=+S.gPow;let t=+S.gPT;if(S.gPT===''||S.gPT==null)t=1;if(!(b>0)||!(t>0))return null;return Math.ceil((b-t)*100/b-1e-9)}
+function perfFor(b,t){for(let P=-100;P<=2000;P++)if(b+Math.trunc(b*P/100+1e-9*Math.sign(P))>=t)return P;return 2001}
+function needPerf(){const b=+S.gBase,t=+S.gTgt;if(!(b>0)||S.gTgt===''||!(t>0))return null;return perfFor(b,t)}
+function needSS(){const b=+S.gBase,t=+S.gSS;if(!(b>0)||S.gSS===''||S.gSS==null||!(t>0))return null;return perfFor(b,t)}
+function renderW(){$('xDeg').checked=!!S.xDeg;$('xOc2').checked=!!S.xOc2;$('gMain').value=S.gMain;$('gSM').value=S.gSM??'';$('gSS').value=S.gSS??'';$('LgSM').style.display=S.gMain==='e'&&S.gSec==='q'?'':'none';$('LgSS').style.display=S.gMain==='e'&&S.gSec==='p'?'':'none';$('gQ').value=S.gQ;$('gBase').value=S.gBase;$('gTgt').value=S.gTgt;$('gPow').value=S.gPow;$('tl').value=S.tl;
+ const ops=SEC[S.gMain];if(!ops.some(o=>o[0]===S.gSec))S.gSec=ops[0][0];
+ $('gSec').innerHTML=ops.map(([k,v])=>`<option value="${k}"${k===S.gSec?' selected':''}>${v}</option>`).join('');
+ $('LgQ').style.display=S.gMain==='q'?'':'none';const wp=S.gMach==='wp';$('gMach').checked=S.gMach==='wp';$('LgM').style.display=S.gMain==='s'?'':'none';$('LgT').style.display=S.gMain==='s'&&!wp?'':'none';$('LgB').style.display=(S.gMain==='s'&&!wp)||(S.gMain==='e'&&S.gSec==='p')?'':'none';
+ let n;if(S.gMain==='e'){const c=capEff();const sn={p:'性能',q:'質量'}[S.gSec];
+  n=(c!=null?`會盡量把耗電降到最低的 1/天（效率至少 ${c}%），效率再高也不會更省。`:'會把效率拉到最高（最省電）；填「機器基礎耗電」可以算出降到 1/天需要多少效率。')+(S.gSec==='q'?(S.gSM!==''&&S.gSM!=null?`同時質量至少保留 ${S.gSM}%。`:'在同樣省電的前提下，質量越高越好。'):S.gSec==='p'?(needSS()!=null?`同時速度至少保留 ${S.gSS}/天（性能至少 ${needSS()}%）。`:(S.gSS!==''&&S.gSS!=null?'要換算速度，請填「機器基礎速度」。':'在同樣省電的前提下，性能越高越好。')):'')}
+ else if(S.gMain==='q')n=S.gQ===''||+S.gQ===0?'質量下限填 0 或空白：會把質量拉到最高，再看次要目標。':`先確保質量至少 ${S.gQ}%，達標後再照次要目標排。`;
+ else if(wp){n='淨水器的性能是清除雜質的速度，沒有固定數值，所以直接把性能堆到最高；只有在不影響性能的前提下，才用剩下的空間照次要目標放。'}
+ else{const p=needPerf();n=p==null?'填上機器基礎速度和目標速度，就會換算成需要的性能；目標速度填 0 或空白就把性能拉到最高。':`速度＝基礎＋基礎×性能÷100（捨去小數）。從 ${S.gBase} 拉到 ${S.gTgt}/天，需要性能至少 ${p}%，達標後再照次要目標排。`}
+ $('gNote').textContent=n+'「平衡」會讓兩項盡量一樣高，做不到就盡量都有。耗電＝基礎−基礎×效率÷100（捨去小數，最少 1）。'}
+function all(){setTab(S.tab==='2'?'2':'1');renderSort();renderMods();renderBay();renderW();renderN();analyze();if(typeof renderImp==='function'){renderImp();renderApply()}}
+function modEdit(m,e){const k=e.target.dataset.k;if(!k)return null;
+ if(e.target.type==='checkbox')m[k]=e.target.checked?1:0;else if(['kind','sh','fx1','fx2'].includes(k))m[k]=e.target.value;else if(['cp','ce','cq'].includes(k))m[k]=e.target.value===''?'':+e.target.value;else m[k]=e.target.value===''?0:+e.target.value;return k}
+$('mods').addEventListener('change',e=>{const row=e.target.closest('.mod');if(!row)return;const m=S.mods[+row.dataset.i],k=e.target.dataset.k;if(!k)return;
+ if(e.target.type==='checkbox')m[k]=e.target.checked?1:0;else if(['kind','sh','fx1','fx2'].includes(k))m[k]=e.target.value;else if(['cp','ce','cq'].includes(k))m[k]=e.target.value===''?'':+e.target.value;else m[k]=e.target.value===''?0:+e.target.value;
+ if(k==='kind'&&KIND[m.kind]&&KIND[m.kind][2]==='special')m.must=1;
+ if(k!=='n'&&k!=='must')renderMods();save()});
+$('mods').addEventListener('click',e=>{if(!e.target.classList.contains('del'))return;S.mods.splice(+e.target.closest('.mod').dataset.i,1);renderMods();save()});
+$('add').onclick=()=>{S.mods.push(mk('perf','sq'));renderMods();save();const rows=document.querySelectorAll('#mods .mod'),last=rows[rows.length-1];if(last){const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;last.scrollIntoView({behavior:rm?'auto':'smooth',block:'nearest'})}};
+$('sample').onclick=()=>{S.mods=SAMPLE.map(m=>({...m}));renderMods();save()};
+$('clear').onclick=()=>{S.mods=[];renderMods();save()};
+$('bay').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.b;S.bay[i]=!S.bay[i];renderBay();save()});
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{S.bay=MASKS[b.dataset.m].join('').split('').map(c=>c==='#');renderBay();save()});
+$('sortBy').addEventListener('change',()=>{S.sortBy=$('sortBy').value;S.sortSub='';renderSort();applySort();renderMods();save();analyze()});
+$('sortSub').addEventListener('change',()=>{S.sortSub=$('sortSub').value;applySort();renderMods();save();analyze()});
+['xDeg','xOc2'].forEach(id=>$(id).addEventListener('change',()=>{S[id]=$(id).checked;save()}));
+$('gMach').addEventListener('change',()=>{S.gMach=$('gMach').checked?'wp':'gen';renderW();save()});
+for(const id of['gMain','gQ','gBase','gTgt','gPow','gSec','gSM','gSS','tl'])$(id).addEventListener('change',()=>{S[id]=$(id).value;renderW();save()});
+let worker=null;
+const NODE={kind:'node',sh:'N2',p:0,e:0,q:0,n:0};
+const toType=m=>({cells:SH[m.sh][1],b:m.kind==='node'?[0,0,0]:[+m.p||0,+m.e||0,+m.q||0],node:m.kind==='node'||(m.kind==='custom'&&m.sh==='N2')?1:0,top:m.top?1:0,left:m.left?1:0,rec:m.rec?1:0,nf:m.nf?1:0,count:Math.max(0,Math.min(40,+m.n|0)),must:m.must?1:0});
+const excl=m=>!m.must&&((S.xDeg&&(m.fx1==='deg'||m.fx2==='deg'))||(S.xOc2&&(m.fx1==='oc2'||m.fx2==='oc2')));
+function setup(nodes){
+ S.mods.forEach((m,i)=>{m._i=i});const mods=S.mods.filter(m=>+m.n>0&&!excl(m));mods.forEach(derive);
+ const mlist=nodes>0?mods.concat([{...NODE,n:nodes}]):mods;
+ const types=mlist.map(toType);
+ const mask=[];for(let r=0;r<5;r++){let s='';for(let c=0;c<7;c++)s+=S.bay[r*7+c]?'#':'.';mask.push(s)}
+ const P=S.gMain==='q'?2:S.gMain==='e'?1:0;let min=null;
+ if(S.gMain==='e'){}else if(S.gMain==='q'){if(S.gQ!==''&&+S.gQ!==0)min=+S.gQ}else if(S.gMach!=='wp'){const p=needPerf();if(p!=null)min=p}
+ const cons=min==null?null:{i:P,min};
+ const si={p:0,e:1,q:2}[S.gSec];let obj;
+ if(S.gMain==='e'){const j={p:0,q:2}[S.gSec];const c=capEff();const w=[0,1,0];if(j!=null)w[j]+=0.001;let cn=null;if(j===2&&S.gSM!==''&&S.gSM!=null)cn={i:2,min:+S.gSM};if(j===0){const pm=needSS();if(pm!=null)cn={i:0,min:pm}}return {mods,mlist,types,mask,obj:{kind:'cap',i:1,cap:c==null?1e9:c,j:j??null,w},cons:cn,P}}
+ if(!cons){const w=[0,0,0];w[P]=1;if(S.gSec!=='bal')w[si]+=0.001;else{const pr=S.gMain==='q'?[0,1]:S.gMain==='e'?[0,2]:[2,1];w[pr[0]]+=0.001;w[pr[1]]+=0.001}obj={kind:'lin',w}}
+ else if(S.gSec==='bal')obj=S.gMain==='e'?{kind:'bal',i:0,j:2}:{kind:'bal',i:S.gMain==='q'?0:2,j:1};
+ else{const w=[0,0,0];w[si]=1;w[P]+=0.001;obj={kind:'lin',w}}
+ return {mods,mlist,types,mask,obj,cons,P};
+}
+let EVF=null;const evalLayout=(st,inst)=>{if(!EVF)EVF=new Function($('slv').textContent.split('\nonmessage=')[0]+';return solveBay;')();return EVF(st.mask,st.types,Object.assign({},st.obj,{evalInst:inst}),st.cons,0)};
+const mkWorker=()=>new Worker(URL.createObjectURL(new Blob([$('slv').textContent],{type:'text/javascript'})));
+let aw=null,aTimer=null,aGen=0;
+function analyze(){
+ clearTimeout(aTimer);if(aw){aw.terminate();aw=null}
+ const gen=++aGen;
+ aTimer=setTimeout(()=>{
+  const base=setup(0);if(!base.mods.length){$('nHint').textContent='';return}
+  $('nHint').textContent='正在估算節點的效果…';
+  aw=mkWorker();const res=[];let n=0;const MAXN=6;
+  const next=()=>{if(gen!==aGen)return;const st=setup(n);aw.postMessage({mask:st.mask,types:st.types,obj:st.obj,cons:st.cons,tl:700})};
+  aw.onmessage=e=>{const d=e.data;if(!d.done||gen!==aGen)return;res[n]=!d.done.grid?-Infinity:d.done.infeasible?-1e9+d.done.ev.tot[base.cons?base.cons.i:base.P]:d.done.best;n++;
+   if(n<=MAXN){next();return}
+   aw.terminate();aw=null;
+   let bn=0;for(let i=1;i<=MAXN;i++)if(res[i]>res[bn]+1e-6)bn=i;
+   const s0=res[0],sb=res[bn],f=x=>!isFinite(x)?'—':x<-1e8?'未達標':x.toFixed(1);
+   let msg;
+   if(bn===0||sb-s0<Math.max(0.5,Math.abs(s0)*0.005))msg=`節點對這組模組幫助不大。`;
+   else msg=`提示：用 ${bn} 個節點最好${s0<-1e8&&sb>-1e8?'，不用節點達不到目標':''}。`+(S.useN&&+S.nCnt!==bn?`你目前設定 ${S.nCnt} 個。`:'')+(!S.useN?'勾選「使用節點」就會加進去。':'');
+   $('nHint').textContent=msg+'（每種節點數各估算 0.7 秒，正式結果以「計算最佳排法」為準）';
+  };
+  next();
+ },900);
+}
+$('run').onclick=()=>{
+ if(worker)worker.terminate();
+ clearTimeout(aTimer);if(aw){aw.terminate();aw=null}aGen++;
+ const st=setup(S.useN?+S.nCnt:0),mods=st.mlist,types=st.types,mask=st.mask,tl=+S.tl||15000;
+ if(!st.mods.length){$('status').textContent='先新增至少一塊模組。';return}
+ worker=mkWorker();
+ const t0=Date.now();$('status').textContent='搜尋中…';$('run').disabled=true;$('run').textContent='計算中…';$('runst').textContent='搜尋中，完成後會自動跳到結果';
+ worker.onmessage=e=>{const d=e.data;
+  if(d.prog){const sec=((Date.now()-t0)/1000).toFixed(0),msg=`搜尋中…已檢查 ${d.prog.toLocaleString()} 種擺法，（${sec} / ${(tl/1000).toFixed(0)} 秒）`;$('status').textContent=msg;$('runst').textContent=msg;$('run').textContent=`計算中…${sec} 秒`;return}
+  $('run').disabled=false;$('run').textContent='計算最佳排法';$('runst').textContent='完成，結果在下方';lastRun={r:d.done,mods,st};show(d.done,mods,st);renderApply();worker.terminate();worker=null;const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;$('result').scrollIntoView({behavior:rm?'auto':'smooth',block:'start'})};
+ worker.postMessage({mask,types,obj:st.obj,cons:st.cons,tl});
+};
+const spd=P=>{const b=+S.gBase;return b+Math.trunc(b*P/100+1e-9*Math.sign(P))};
+const pow=E=>{const b=+S.gPow;return Math.max(1,b-Math.trunc(b*E/100+1e-9*Math.sign(E)))};
+const NUM=(mods,i)=>{const m=mods[i];if(m&&m.kind!=='node'&&m._i!=null)return m._i+1;if(m&&m.kind==='node'&&mods.some(x=>x._i!=null))return S.mods.length+1;return i+1};
+function gridHTML(r,mods,W){const G=r.grid,I=r.inst;return Array.from(G).map((g,i)=>{const R=Math.floor(i/7),C=i%7;
+  if(g===-3)return'<div class="oc x"></div>';if(g<0)return'<div class="oc e"></div>';
+  const m=mods[I[g].t];const same=(rr,cc)=>rr>=0&&rr<5&&cc>=0&&cc<7&&G[rr*7+cc]===g;const bw=W||3,b=x=>x?'0':bw+'px solid var(--panel)';
+  const first=I[g].cells[0]===i;
+  return`<div class="oc" style="background:${colorOf(m)};border-top:${b(same(R-1,C))};border-bottom:${b(same(R+1,C))};border-left:${b(same(R,C-1))};border-right:${b(same(R,C+1))}">${first?(m.isCand?'新':'#'+NUM(mods,I[g].t)):''}</div>`}).join('')}
+function show(r,mods,st){
+ const out=$('out');out.style.gridTemplateColumns='repeat(7,minmax(0,1fr))';
+ if(!r.grid){$('status').textContent='找不到擺法：必放的模組放不下這個模組槽。試著取消部分「必放」或開放更多格子。';out.innerHTML='';for(const id of['tP','tE','tQ','tSp','tPw'])$(id).textContent='–';$('tb').innerHTML='';$('left').textContent='';return}
+ const nm=['性能','效率','質量'];
+ const CI=st.cons?st.cons.i:st.P;const miss=r.infeasible?`⚠ 達不到目標：${nm[CI]}最高只能到 ${r.ev.tot[CI]}%（目標 ${st.cons.min}%）。下面是${nm[CI]}最高的擺法。`+(st.P===0&&+S.gBase>0?`速度 ${spd(r.ev.tot[0])}/天。`:'')+'\n':'';
+ $('status').style.whiteSpace='pre-line';
+ $('status').textContent=miss+(r.timedOut?`搜尋了 ${(r.ms/1000).toFixed(0)} 秒（時間到），最佳解在第 ${(r.bestAt/1000).toFixed(1)} 秒找到。通常已是最佳，想更確定可以拉長搜尋時間再算一次。`:`已搜尋完全部可能，這就是最佳解（${(r.ms/1000).toFixed(1)} 秒）。`);
+ const G=r.grid,I=r.inst;
+ out.innerHTML=Array.from(G).map((g,i)=>{const R=Math.floor(i/7),C=i%7;
+  if(g===-3)return'<div class="oc x"></div>';if(g<0)return'<div class="oc e"></div>';
+  const m=mods[I[g].t];const same=(rr,cc)=>rr>=0&&rr<5&&cc>=0&&cc<7&&G[rr*7+cc]===g;const b=x=>x?'0':'3px solid var(--panel)';
+  const first=I[g].cells[0]===i;
+  return`<div class="oc" style="background:${colorOf(m)};border-top:${b(same(R-1,C))};border-bottom:${b(same(R+1,C))};border-left:${b(same(R,C-1))};border-right:${b(same(R,C+1))}">${first?'#'+(NUM(mods,I[g].t)):''}</div>`}).join('');
+ const tot=r.ev.tot;$('tP').textContent=tot[0].toFixed(1)+'%';$('tE').textContent=tot[1].toFixed(1)+'%';$('tQ').textContent=tot[2].toFixed(1)+'%';
+ $('dSp').style.display=S.gMain==='s'&&S.gMach!=='wp'&&+S.gBase>0?'':'none';$('tSp').textContent=spd(tot[0])+'/天';
+ $('dPw').style.display=+S.gPow>0?'':'none';$('tPw').textContent=pow(tot[1])+'/天';
+ const usedT={};I.forEach(x=>usedT[x.t]=(usedT[x.t]||0)+1);
+ const tgtLabel=S.inv&&S.inv.pool&&S.inv.pool.target!==''&&S.inv.pool.target!=null?S.inv.machines[+S.inv.pool.target].label:null;
+ const locQ=mods.map(m=>m.locs?m.locs.slice().sort((a,b)=>(b===tgtLabel)-(a===tgtLabel)):null);
+ const locOf=I.map(x=>{const q=locQ[x.t];return q&&q.length?q.shift():null});
+ $('tb').innerHTML=I.map((x,k)=>{const m=mods[x.t],s=r.ev.per[k],bon=[];
+  if(m.kind==='node'||m.sh==='N2')bon.push('吸收相鄰模組 20%');else{if(m.top&&r.ev.touchTop[k])bon.push('頂部 +20%');if(m.top&&!r.ev.touchTop[k])bon.push('頂部未貼邊');if(m.left&&r.ev.touchLeft[k])bon.push('側邊 +20%');if(m.left&&!r.ev.touchLeft[k])bon.push('側邊未貼邊');if(m.rec)bon.push('接收器');if(m.nf)bon.push('負反饋')}
+  let cell;if(m.kind==='node')cell=`#${NUM(mods,x.t)} ${esc(KIND[m.kind][0])}`;else{
+   const opts=mods.map((o,i)=>[o,i]).filter(([o,i])=>o.kind!=='node'&&o.sh===m.sh).map(([o,i])=>{const av=(+o.n||0)-(usedT[i]||0)+(i===x.t?1:0);const fx=[o.fx1,o.fx2].filter(Boolean).map(f=>FX[f]).join('＋');
+    return`<option value="${i}"${i===x.t?' selected':''}${av>0?'':' disabled'}>#${NUM(mods,i)} ${esc(o.label||KIND[o.kind][0])}${fx?'・'+esc(fx):''}（${o.p}/${o.e}/${o.q}）${av>0?'':'・沒有了'}</option>`}).join('');
+   cell=`<select data-sw="${k}" aria-label="換成其他同形狀模組" style="width:100%;max-width:300px;min-height:36px;font-size:14px">${opts}</select><div style="font-size:12px;color:var(--mute)">${esc(SHN[m.sh])}${locOf[k]?`・在 <b style="color:var(--ink);font-weight:600">${(()=>{const L=locOf[k],i=L.indexOf('・');return i<0?esc(L):esc(L.slice(0,i))+'・<span data-noi18n>'+esc(L.slice(i+1))+'</span>'})()}</b>${locOf[k]===tgtLabel?'（已在這台）':''}`:''}</div>`}
+  return`<tr><td>${cell}</td><td>${s[0].toFixed(1)}</td><td>${s[1].toFixed(1)}</td><td>${s[2].toFixed(1)}</td><td>${bon.join('、')||'—'}</td></tr>`}).join('');
+ const used={};I.forEach(x=>used[x.t]=(used[x.t]||0)+1);
+ const leftR=mods.map((m,i)=>[i,(+m.n)-(used[i]||0)]).filter(x=>x[1]>0);
+ const lt=leftR.reduce((a,x)=>a+x[1],0);
+ const fxs=m=>[m.fx1,m.fx2].filter(Boolean).map(f=>FX[f]).join('＋')||'—';
+ const sv=v=>(v>0?'+':'')+(+v||0);
+ $('left').innerHTML=!leftR.length?'全部模組都放進去了。':`<details id="leftD"${S.leftOpen===false?'':' open'}><summary style="cursor:pointer;min-height:36px;display:flex;align-items:center;font-weight:600;color:var(--ink)">沒放進去的模組（${leftR.length} 種，共 ${lt} 塊）</summary>
+ <table style="margin-top:4px;font-size:14px"><thead><tr><th>編號</th><th>模組</th><th>形狀</th><th>詞條</th><th>性能 / 效率 / 質量</th><th>數量</th></tr></thead><tbody>${leftR.map(([i,n])=>{const m=mods[i];return`<tr><td>#${NUM(mods,i)}</td><td>${esc(m.label||KIND[m.kind][0])}</td><td>${esc(SHN[m.sh]||'')}</td><td>${esc(fxs(m))}</td><td>${m.kind==='node'?'—':`${sv(m.p)} / ${sv(m.e)} / ${sv(m.q)}`}</td><td>${n}</td></tr>`}).join('')}</tbody></table></details>`;
+ if($('leftD'))$('leftD').addEventListener('toggle',()=>{S.leftOpen=$('leftD').open;save()});
+ if(mods.some(m=>m.kind!=='node')&&!locOf.some(Boolean))$('left').insertAdjacentHTML('beforeend','<div style="margin-top:6px">（沒有位置資料：要先「從存檔匯入」重新讀檔，再按「用勾選的來源排」，結果才會標出每塊模組在哪裡。）</div>');
+ $('tb').querySelectorAll('[data-sw]').forEach(sel=>sel.onchange=()=>{const k=+sel.dataset.sw,ni=r.inst.map(x=>({t:x.t,cells:x.cells}));ni[k].t=+sel.value;
+  const r2=evalLayout(st,ni);r2.timedOut=r.timedOut;r2.ms=r.ms;r2.bestAt=r.bestAt;
+  r2.infeasible=!!(st.cons&&r2.ev.tot[st.cons.i]<st.cons.min-1e-9);
+  lastRun={r:r2,mods,st};show(r2,mods,st);renderApply();
+  $('status').textContent=(r2.infeasible?`⚠ 手動調整後${['性能','效率','質量'][st.cons.i]}只有 ${r2.ev.tot[st.cons.i]}%，低於目標 ${st.cons.min}%。\n`:'')+'已手動調整，數值已重新計算。';
+  const ns=$('tb').querySelector(`[data-sw="${k}"]`);if(ns)ns.focus()});
+}
+function start(d){S=(d&&d.mods)?d:(()=>{try{const s=JSON.parse(localStorage.getItem('bayCalc'));if(s&&s.mods)return s}catch(e){}return def()})();S.mods.forEach(m=>{if(m.sh==='P')m.sh='Pm';if(m.sh==='L4')m.sh='J4';if(!SH[m.sh])m.sh='sq';if(!m.kind){m.kind=m.sh==='N2'?'node':'custom';const f=[];if(m.top)f.push('top');if(m.left)f.push('side');if(m.rec)f.push('rec');if(m.nf)f.push('nf');m.fx1=f[0]||'';m.fx2=f[1]||'';m.uses=0}});const nodeRows=S.mods.filter(m=>m.kind==='node');if(nodeRows.length){S.useN=true;S.nCnt=Math.min(8,Math.max(1,nodeRows.reduce((a,m)=>a+(+m.n||0),0)));S.mods=S.mods.filter(m=>m.kind!=='node')}if(S.useN===undefined){S.useN=false;S.nCnt=2}
+ if(!S.gMain){S.gMain='q';S.gQ=S.qmin??'';S.gBase='';S.gTgt='';S.gPow='';S.gSec=(+S.we>+S.wp)?'e':'p'}all()}
+// ---- save import ----
+const MACH={water_purifier:'淨水器',deconstructor:'拆解機',printer:'3D 打印機',furnace:'熔爐',moisture_farm:'水分收集器',mirage_projector:'幻影投影儀',desequencer:'密碼解序器',evaporator:'蒸發器',hydroponic_system:'水耕系統',dna_manipulator:'DNA 操縱器',ammo_press:'彈藥復裝機',ras:'循環水養殖系統'};
+const SYSK={performance:'perf',efficiancy:'eff',efficiency:'eff',quality:'qual',overclock:'oc',eco:'eco',fineness:'ref',refinement:'ref',streamlining:'str',streamline:'str'};
+const SPK={printer_module_metal:'sp_metal',printer_module_cnc:'sp_cnc',printer_module_melee_batch:'sp_melee',furnace_module_blast:'sp_blast',furnace_module_junk:'sp_junk'};
+const EFK={PREMIUM:'prem',INFERIOR:'inf',OVERVOLTED:'oc2',OVERCHARGED:'oc2',DEGRADING:'deg',LEARNING_ALGORITHM:'la',NEGATIVE_FEEDBACK:'nf',RECEIVER:'rec',TOP_MOUNT:'top',SIDE_MOUNT:'side'};
+const STAGEMASK=['ring','corner','full'];
+function es3parse(t){t=t.replace(/^\uFEFF/,'').replace(/\\(?!["\\\/bfnrtu])/g,'\\\\').replace(/([{,])(-?\d+):/g,'$1"$2":');return JSON.parse(t)}
+function shapeKey(it){const s=it.itemShape,w=s['<width>k__BackingField'],h=s['<height>k__BackingField'],d=s.data,cs=[];
+ for(let r=0;r<h;r++)for(let c=0;c<w;c++)if(d[r*w+c])cs.push([r,c]);
+ const norm=a=>{const mr=Math.min(...a.map(x=>x[0])),mc=Math.min(...a.map(x=>x[1]));return JSON.stringify(a.map(([r,c])=>[r-mr,c-mc]).sort((x,y)=>x[0]-y[0]||x[1]-y[1]))};
+ const rots=a=>{const o=[];let cur=a;for(let k=0;k<4;k++){o.push(norm(cur));cur=cur.map(([r,c])=>[c,-r])}return o};
+ const mine=rots(cs);for(const k of Object.keys(SH))if(mine.includes(norm(SH[k][1])))return k;return null}
+function readSave(text){
+ const top=es3parse(text),ps=top.playerStore&&top.playerStore.value;if(!ps||!ps.mainInvJSON)throw new Error('找不到倉庫資料（mainInvJSON）');
+ const items=es3parse(ps.mainInvJSON).saveItems,U={},par={},nd={};
+ items.forEach(it=>U[it.uuid]=it);
+ items.forEach(it=>(it.childItems||[]).forEach((c,i)=>{par[c]=it.uuid;nd[c]=(it.childItemInventoryNode||[])[i]}));
+ const tg=it=>{const o={};(it._values||[]).forEach(v=>o[v['<identifier>k__BackingField']]=v);return o};
+ const isMach=it=>{const k=it._keys||[];return k.includes('MACHINE')&&(k.includes('MODULE_UPGRADE_STAGE_INT')||k.some(x=>x.startsWith('TOTAL_PERCENTAGE_')))};
+ const machines={},wh={mods:[],nodes:0},skipped={n:0};
+ items.forEach(it=>{if(isMach(it))machines[it.uuid]={it,mods:[],nodes:0}});
+ const cnt={};Object.values(machines).forEach(mc=>{const id=mc.it.identifier;cnt[id]=(cnt[id]||0)+1;mc.idx=cnt[id]});
+ Object.values(machines).forEach(mc=>{const t=tg(mc.it),g=k=>t[k]?t[k].valueInt:0;mc.stage=t.MODULE_UPGRADE_STAGE_INT?t.MODULE_UPGRADE_STAGE_INT.valueInt:0;mc.pow=g('MACHINERY_DRAWN_POWER_BASE');mc.tot=[g('TOTAL_PERCENTAGE_PERFORMANCE_BONUS_INT'),g('TOTAL_PERCENTAGE_POWER_BONUS_INT'),g('TOTAL_PERCENTAGE_QUALITY_BONUS_INT')];
+  mc.label=(MACH[mc.it.identifier]||mc.it.identifier)+(cnt[mc.it.identifier]>1?' '+mc.idx+' 號':'')});
+ for(const it of items){
+  const id=it.identifier||'',isNode=id.startsWith('node_'),isMod=!isNode&&(id.startsWith('system_module_')||SPK[id]||((it._keys||[]).includes('MODULE_TAG')&&!id.startsWith('crypto_')));
+  if(!isNode&&!isMod)continue;
+  // where is it?
+  let host=null,p=it.uuid,inMach=false;
+  if(par[p]!==undefined&&machines[par[p]]&&nd[p]===3){host=machines[par[p]];inMach=true}
+  else{let q=p,broken=false;while(par[q]!==undefined){q=par[q];if(/ruined_machine/.test(U[q].identifier)||machines[q])broken=true}if(broken){skipped.n++;continue}}
+  const dest=inMach?host:wh;
+  let loc;if(inMach)loc=host.label;else{const pu=par[p],pc=pu!==undefined?U[pu]:null;
+   if(!pc)loc='倉庫';else{const pt=tg(pc),tabs=pt.STORAGE_TAB_NAMES_STRING?String(pt.STORAGE_TAB_NAMES_STRING.internalValueString).split('\n'):[];
+    const cn=CONT[pc.identifier]||pc.identifier,ti=(nd[p]??0)-2,tn=tabs[ti];loc=cn+(tn?'・'+tn:'')}}
+  if(isNode){dest.nodes++;continue}
+  if(id==='system_module_ruined'){skipped.n++;continue}
+  const t=tg(it),B=['PERFORMANCE','EFFICIENCY','QUALITY'].map(n=>{const v=t['BONUS_PERCENTAGE_'+n+'_INT'];return v?v.valueInt:0});
+  const fx=['MODULE_EFFECT1_TAG','MODULE_EFFECT2_TAG'].map(k=>t[k]?EFK[String(t[k].internalValueString).replace('MODULE_EFFECT_','')]||'':'');
+  const sh=shapeKey(it)||'sq';
+  let m;
+  if(SPK[id])m=mk(SPK[id],KIND[SPK[id]][3]);
+  else if(id.startsWith('system_module_')&&SYSK[id.slice(14)])m=mk(SYSK[id.slice(14)],sh,fx[0],fx[1]);
+  else m=mk('custom',sh,fx[0],fx[1],1,{p:B[0],e:B[1],q:B[2],label:id==='system_module_corrupt'?'損壞模組（Corrupted）':id});
+  derive(m);
+  if(m.kind!=='custom'&&(fx.includes('deg')||fx.includes('la'))){m.cp=B[0];m.ce=B[1];m.cq=B[2];derive(m)}
+  if(m.kind!=='custom'&&KIND[m.kind][2]!=='special'&&(m.p!==B[0]||m.e!==B[1]||m.q!==B[2])){m=mk('custom',sh,m.fx1,m.fx2,1,{p:B[0],e:B[1],q:B[2],label:KIND[m.kind][0]+'（數值照存檔）'})}
+  m.loc=loc;dest.mods.push(m);
+ }
+ return {wh,machines:Object.values(machines).sort((a,b)=>a.label.localeCompare(b.label,'zh-Hant')),skipped:skipped.n};
+}
+const CONT={storage_bay:'儲藏區',storage_bay_large:'儲藏區（擴建）',storage_bay_gun:'槍械師儲藏區',toolbox:'工具箱',med_box:'醫療艙物資箱',smuggler_bay_mod:'走私者暗格',smuggler_bay:'走私者暗格'};
+function groupMods(list){const g=new Map();for(const m of list){const k=JSON.stringify([m.kind,m.sh,m.fx1,m.fx2,m.p,m.e,m.q,m.cp??'',m.ce??'',m.cq??'',m.label||'']);if(g.has(k)){const x=g.get(k);x.n++;x.locs.push(m.loc||'')}else{const x={...m,n:1,locs:[m.loc||'']};delete x.loc;g.set(k,x)}}return[...g.values()]}
+// inventory model kept in S.inv: {wh:{mods,nodes}, machines:[{label,stage,pow,tot,mods,nodes,applied}], skipped, src:[], target:''}
+function expand(rows){const out=[];rows.forEach(m=>{for(let i=0;i<(+m.n||0);i++)out.push({...m,n:1})});return out}
+let impOpen=true,lastRun=null;
+function renderImp(){const P=$('impPanel'),I=S.inv;if(!I){P.innerHTML='';return}
+ const f=v=>(v>0?'+':'')+v+'%',src=new Set(I.src||['wh']);
+ P.innerHTML=`<details id="impDet"${impOpen?' open':''} style="border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:8px 0">
+ <summary style="cursor:pointer;font-weight:700;min-height:32px;display:flex;align-items:center">存檔的模組來源${I.file?`（${esc(I.file)}・${esc(I.time)}）`:''}：倉庫 ${I.wh.mods.length} 塊・${I.machines.length} 台機器${I.target!==''&&I.target!=null?`・要排：${esc(I.machines[+I.target].label)}`:''}（點這裡${impOpen?'收起':'展開'}）</summary>
+ <p style="margin:8px 0 6px;font-size:14px">勾選要拿來排的模組來源：</p>
+ <div class="f" style="flex-direction:column;align-items:flex-start;gap:6px">
+ <label style="color:var(--ink)"><input type="checkbox" data-src="wh"${src.has('wh')?' checked':''}>倉庫（沒裝上去的）：${I.wh.mods.length} 塊模組、${I.wh.nodes} 個節點</label>
+ ${I.machines.map((mc,i)=>`<label><input type="checkbox" data-src="${i}"${src.has(String(i))?' checked':''}>${esc(mc.label)}：${mc.mods.length} 塊、${mc.nodes} 節點・模組槽 ${[26,31,35][mc.stage]||'?'} 格・目前 性能${f(mc.tot[0])} 效率${f(mc.tot[1])} 質量${f(mc.tot[2])}${mc.applied?'　<b style="color:var(--acc)">已套用新排法</b>':''}</label>`).join('')}
+ </div>
+ <div class="w" style="margin-top:10px"><label>要排的機器（套用模組槽大小和基礎耗電，排完可以「套用」回這台）<select id="impT" style="width:260px"><option value="">不指定</option>${I.machines.map((mc,i)=>`<option value="${i}"${String(i)===String(I.target)?' selected':''}>${esc(mc.label)}</option>`).join('')}</select></label></div>
+ <p style="font-size:13px;color:var(--mute);margin:6px 0">選了機器會自動勾它自己的模組（拆下來重排）。${I.skipped?`損壞機器裡和報廢的 ${I.skipped} 塊不列入。`:''}</p>
+ <div class="pre"><button class="btn main" id="impGo">用勾選的來源排（取代目前清單）</button><button class="btn" id="impX">清除存檔資料</button></div></details>`;
+ $('impDet').addEventListener('toggle',()=>{if(impOpen!==$('impDet').open){impOpen=$('impDet').open;renderImp()}});
+ P.querySelectorAll('[data-src]').forEach(c=>c.onchange=()=>{I.src=[...P.querySelectorAll('[data-src]:checked')].map(x=>x.dataset.src);save()});
+ $('impT').onchange=()=>{I.target=$('impT').value;if(I.target!==''){const c=P.querySelector(`[data-src="${I.target}"]`);c.checked=true;I.src=[...P.querySelectorAll('[data-src]:checked')].map(x=>x.dataset.src)}save();renderImp()};
+ $('impX').onclick=()=>{if(!confirm('清除讀進來的存檔資料？（不會動到你的存檔檔案）'))return;S.inv=null;lastRun=null;save();renderImp();renderApply()};
+ $('impGo').onclick=()=>{I.src=[...P.querySelectorAll('[data-src]:checked')].map(x=>x.dataset.src);
+  let mods=[],nodes=0;for(const s of I.src){const o=s==='wh'?I.wh:I.machines[+s];mods=mods.concat(o.mods);nodes+=o.nodes}
+  S.mods=groupMods(mods);{const tl=I.target!==''&&I.target!=null?I.machines[+I.target].label:null;if(tl)S.mods.forEach(m=>{if(KIND[m.kind]&&KIND[m.kind][2]==='special'&&(m.locs||[]).includes(tl))m.must=1})}applySort();S.useN=nodes>0;S.nCnt=Math.max(1,Math.min(8,nodes||2));I.pool={src:I.src.slice(),target:I.target,nodes};
+  if(I.target!==''&&I.target!=null){const mc=I.machines[+I.target];if(/^淨水器/.test(mc.label)){S.gMach='wp';S.gMain='s'}S.bay=MASKS[STAGEMASK[mc.stage]||'full'].join('').split('').map(c=>c==='#');if(mc.pow>0)S.gPow=mc.pow}
+  impOpen=false;lastRun=null;all();save();renderImp();renderApply();$('impMsg').textContent=`已放入 ${mods.length} 塊模組（合併成 ${S.mods.length} 列）、${nodes} 個節點。`};
+}
+function renderApply(){const B=$('applyBox');if(!B)return;const I=S.inv;
+ if(!I||!I.pool||I.pool.target===''||I.pool.target==null||!lastRun||!lastRun.r.grid){B.innerHTML='';return}
+ const mc=I.machines[+I.pool.target];
+ B.innerHTML=`<div class="pre" style="align-items:center"><button class="btn main" id="applyGo">套用到 ${esc(mc.label)}</button><span style="font-size:13px;color:var(--mute)">照這個排法在遊戲裡裝好後按這裡，頁面會更新：這台換成新排法，其餘拿出來的模組回到倉庫。</span></div>`;
+ $('applyGo').onclick=()=>{const {r,mods}=lastRun,P=I.pool,used=mods.map(()=>0);r.inst.forEach(x=>used[x.t]++);
+  const tl=I.machines[+P.target].label,lq=mods.map(m=>m.locs?m.locs.slice().sort((a,b)=>(b===tl)-(a===tl)):[]);
+  const strip=m=>{const x={...m,n:1};delete x.locs;return x};
+  const placed=[];let pn=0;r.inst.forEach(x=>{const m=mods[x.t];if(m.kind==='node')pn++;else{lq[x.t].shift();placed.push({...strip(m),loc:tl})}});
+  const left=[];mods.forEach((m,i)=>{if(m.kind==='node')return;for(let k=used[i];k<(+m.n||0);k++){const was=lq[i].shift()||'';const inMachine=I.machines.some(o=>o.label===was);left.push({...strip(m),loc:inMachine||!was?'倉庫（剛從機器拔下）':was,was})}});
+  const nm=m=>`${m.label||KIND[m.kind][0]}・${SHN[m.sh]}${[m.fx1,m.fx2].filter(Boolean).length?'（'+[m.fx1,m.fx2].filter(Boolean).map(f=>FX[f]).join('＋')+'）':''}`;
+  const cntBy=l=>{const c=new Map();l.forEach(m=>{const k=nm(m)+(m.was&&I.machines.some(o=>o.label===m.was)?`（從 ${m.was}）`:'');c.set(k,(c.get(k)||0)+1)});return[...c].map(([k,n])=>`${k} ×${n}`)};
+  const kk=m=>JSON.stringify([m.kind,m.sh,m.fx1,m.fx2,m.p,m.e,m.q,m.cp??'',m.ce??'',m.cq??'']);
+  const whC=new Map();if(P.src.includes('wh'))I.wh.mods.forEach(m=>whC.set(kk(m),(whC.get(kk(m))||0)+1));
+  const isM=w=>I.machines.some(o=>o.label===w);const fromMach=[];left.forEach(m=>{if(m.was){if(isM(m.was))fromMach.push(m);return}const k=kk(m),c=whC.get(k)||0;if(c>0)whC.set(k,c-1);else fromMach.push(m)});
+  const backList=cntBy(fromMach);
+  const machNodes=Math.max(0,Math.max(0,(P.nodes||0)-pn)-(P.src.includes('wh')?I.wh.nodes:0));
+  if(!confirm(`套用到 ${I.machines[+P.target].label}？\n\n頁面會當作你已經在遊戲裡：\n・照這個排法裝好這台\n・把機器上拔下來、這次沒用到的模組放回倉庫${backList.length?'：\n　'+backList.join('\n　'):'（沒有）'}\n\n遊戲裡沒照這樣做的話，之後的數量會對不上，可以重新讀存檔同步。`))return;
+  const poolNodes=P.nodes||0,leftNodes=Math.max(0,poolNodes-pn);
+  const T=+P.target,tgt=I.machines[T];
+  if(!P.src.includes(String(T))){I.wh.mods=I.wh.mods.concat(tgt.mods);I.wh.nodes+=tgt.nodes}
+  if(P.src.includes('wh')){I.wh.mods=[];I.wh.nodes=0}
+  P.src.forEach(s=>{if(s!=='wh'&&+s!==T){const o=I.machines[+s];o.mods=[];o.nodes=0;o.tot=[0,0,0];o.applied=true}});
+  I.wh.mods=I.wh.mods.concat(left);I.wh.nodes+=leftNodes;
+  tgt.mods=placed;tgt.nodes=pn;tgt.tot=r.ev.tot.map(v=>Math.round(v));tgt.applied=true;
+  I.src=['wh'];I.target='';I.pool=null;lastRun=null;impOpen=true;save();renderImp();renderApply();
+  $('impMsg').textContent=`已套用到 ${tgt.label}。從機器拔下來放回倉庫：${backList.length?backList.join('、'):'沒有'}${machNodes?`、節點 ×${machNodes}`:''}。倉庫現在有 ${I.wh.mods.length} 塊模組、${I.wh.nodes} 個節點。`;$('impPanel').scrollIntoView({block:'nearest'})};
+}
+$('impCopy').onclick=async()=>{const t=$('impPath').textContent;let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){}
+ if(!ok){const r=document.createRange();r.selectNodeContents($('impPath'));const sel=getSelection();sel.removeAllRanges();sel.addRange(r);try{ok=document.execCommand('copy')}catch(e){}}
+ $('impCopy').textContent=ok?'已複製':'請手動選取複製';setTimeout(()=>$('impCopy').textContent='複製路徑',1800)};
+$('impFile').addEventListener('change',e=>{const file=e.target.files[0];if(!file)return;$('impMsg').textContent='讀取中…';
+ const rd=new FileReader();rd.onload=()=>{try{const R=readSave(rd.result);
+   const dt=new Date(file.lastModified),pad=x=>String(x).padStart(2,'0');S.inv={file:file.name,time:`${dt.getMonth()+1}/${dt.getDate()} ${pad(dt.getHours())}:${pad(dt.getMinutes())}`,wh:R.wh,machines:R.machines.map(mc=>({id:mc.it.identifier,label:mc.label,stage:mc.stage,pow:mc.pow,tot:mc.tot,mods:mc.mods,nodes:mc.nodes})),skipped:R.skipped,src:['wh'],target:'',pool:null};
+   impOpen=true;lastRun=null;save();renderImp();renderApply();$('impMsg').textContent=`已讀取 ${file.name}（存檔時間 ${S.inv.time}）。數字跟遊戲對不上的話，多半是選到舊檔或備份。勾選來源後按「用勾選的來源排」。`}
+  catch(err){$('impMsg').textContent='讀不出來：'+err.message+'。請確認選的是 save_數字.es3（不是 SaveFile.es3，那個只有按鍵設定）。'}e.target.value=''};rd.readAsText(file)});
+
+// ---- tabs ----
+function setTab(n){S.tab=n;['1','2'].forEach(k=>{$('tab'+k).hidden=k!==n;$('tabB'+k).setAttribute('aria-selected',String(k===n));$('tabB'+k).tabIndex=k===n?0:-1});if(n==='2')renderEval()}
+$('tabB1').onclick=()=>{setTab('1');save()};$('tabB2').onclick=()=>{setTab('2');save()};
+document.querySelector('.tabs').addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const n=S.tab==='2'?'1':'2';setTab(n);$('tabB'+n).focus();save()}});
+// ---- new-module evaluation ----
+const MPROF={
+ printer:{p:[1,'列印速度'],e:[1,'耗電'],q:[0.25,'可提升品質物品的列印質量（只算 25%）'],main:0,sec:1,tip:'建議堆性能，讓工作少花幾晚完成；超頻耗電大，用效率或環保補。要印金屬或槍械晶片時，得裝金屬打印／計算機數控模組。'},
+ furnace:{p:[0,'沒有效果'],e:[1,'耗電（每滿 12.5% 少 1 耗電）'],q:[1,'金屬錠純度（每滿 100% 升一級；裝高爐模組時第一個 100% 不算）'],main:2,sec:1,tip:'性能完全沒用。堆質量提高純度，或堆效率省電；如果助熔劑已保證最高品質，只要堆效率。'},
+ water_purifier:{p:[1,'每晚清除的雜質量'],e:[1,'耗電（每滿 20% 少 1）'],q:[1,'降低清不掉的雜質下限（50% ÷3、75% ÷5、100% ÷12.5、200% 歸零；負值沒影響）'],main:0,sec:2,tip:'性能決定一晚清多少，質量決定最後能多純；要做純水就需要質量。'},
+ moisture_farm:{p:[1,'產水量（每 1% 增減 10 ml）'],e:[1,'耗電（每滿 25% 少 1）'],q:[1,'水質（每滿 50% 升一級）'],main:2,sec:0,tip:'質量決定水質，但只有跨過 50% 的倍數才有效；性能決定產量。'},
+ mirage_projector:{p:[0.25,'店面吸引力（只算 25%）'],e:[1,'耗電（每滿 6.25% 少 1）'],q:[0.5,'店面吸引力（只算 50%）'],main:2,sec:0,tip:'性能和質量都加吸引力，但質量算一半、性能只算四分之一，同樣數值堆質量比較划算（攻略註明比例可能不準）。'},
+ alarm:{p:[1,'防盜機率（+50% 起完全防盜）'],e:[1,'耗電（每滿 25% 少 1）'],q:[0,'沒有效果'],main:0,sec:1,tip:'性能堆到 +50% 就完全防盜，再多沒用，剩下的空間拿去堆效率。'},
+ desequencer:{p:[1,'製卡速度（只在 4、16、28、52、90、128、204、279、355% 這些門檻變快）'],e:[1,'耗電（每滿 10% 少 1）'],q:[0,'沒有效果'],main:0,sec:1,tip:'質量沒用。性能只有跨過門檻才變快，剛好卡在門檻上就夠了。'},
+ agewell:{p:[0.5,'只影響耗電'],e:[0.5,'耗電'],q:[1,'每滿 125% 多陳年 1 天'],main:2,sec:1,tip:'質量每滿 125% 才多 1 天，沒跨門檻等於沒用；性能不會讓它變快。'},
+ evaporator:{p:[1,'每晚蒸發量'],e:[1,'耗電'],q:[1,'收集到的蒸氣量'],main:0,sec:2,tip:'攻略建議先顧效率，因為它每晚都在跑。'},
+ hydroponic:{p:[0.5,'生長速度（只算 50%）'],e:[1,'耗電'],q:[0.5,'最大產量（只算 50%）'],main:0,sec:2,tip:'攻略建議先顧效率，因為每晚都在跑；質量提高最大產量。'},
+ dna:{p:[0.5,'操作速度（只算 50%）'],e:[1,'耗電'],q:[0.5,'成功率（只算 50%）'],main:2,sec:0,tip:'性能和質量都只算一半。'},
+ deconstructor:{p:[1,'攻略沒寫，推測是拆解速度'],e:[1,'耗電'],q:[null,'攻略沒寫，效果不明'],main:0,sec:1,tip:'攻略沒有寫拆解機吃哪些數值，這裡是推測。'}};
+const MNAMES={printer:'3D 打印機',furnace:'熔爐',water_purifier:'淨水器',moisture_farm:'水分收集器',mirage_projector:'幻影投影儀',alarm:'警報器',desequencer:'密碼解序器',agewell:'AgeWell',evaporator:'蒸發器',hydroponic:'水耕系統',dna:'DNA 操縱器',deconstructor:'拆解機'};
+function profOf(mc){const id=(mc.id||'').toLowerCase();let k=Object.keys(MPROF).find(k=>id===k||id.includes(k));
+ if(!k)k=Object.keys(MNAMES).find(k=>mc.label.startsWith(MNAMES[k]));return k?MPROF[k]:null}
+const SN=['性能','效率','質量'];
+function profText(pf){if(!pf)return'攻略查不到這台機器的資料。';return SN.map((n,j)=>{const x=pf['peq'[j]];return`${n}：${x[1]}`}).join('\n')+'\n建議：'+pf.tip}
+function renderCand(){if(!S.cand)S.cand=mk('oc','C');derive(S.cand);$('cand').innerHTML=modRow(S.cand,0,true)}
+$('cand').addEventListener('change',e=>{if(modEdit(S.cand,e)){renderCand();save()}});
+function renderEval(){renderCand();const src=S.evSrc||'list';document.querySelectorAll('[name=evSrc]').forEach(r=>r.checked=r.value===src);
+ const B=$('evMach');if(src!=='mach'){B.innerHTML='';return}
+ const I=S.inv;if(!I){B.innerHTML='<p style="font-size:14px;color:var(--red)">還沒有存檔資料：先到「最佳排法」頁按「從存檔匯入」。</p>';return}
+ const sel=new Set(S.evM||I.machines.map((_,i)=>String(i)));
+ B.innerHTML=`<p style="font-size:13px;color:var(--mute);margin:0 0 6px">會先依攻略把這塊模組的加成對它沒用的機器濾掉（例如熔爐不吃性能），再逐台計算。每台的目標可以在結果裡自己設。</p>
+ <label style="display:flex;gap:6px;align-items:center;color:var(--ink);min-height:44px"><input type="checkbox" id="evWh"${S.evWh?' checked':''} style="width:20px;height:20px">重排時也可以用倉庫的模組</label>
+ <div class="pre" style="margin:6px 0"><button class="btn" id="evAll">全選</button><button class="btn" id="evNone">全不選</button></div>
+ <div style="display:grid;gap:4px;max-height:320px;overflow:auto;font-size:14px">${I.machines.map((mc,i)=>`<label style="display:flex;gap:8px;align-items:center;min-height:32px"><input type="checkbox" data-em="${i}"${sel.has(String(i))?' checked':''} style="width:20px;height:20px;flex:none">${esc(mc.label)}（${[26,31,35][mc.stage]||'?'} 格）</label>`).join('')}</div>`;
+ $('evWh').onchange=()=>{S.evWh=$('evWh').checked;save()};
+ const upd=()=>{S.evM=[...B.querySelectorAll('[data-em]:checked')].map(x=>x.dataset.em);save()};
+ B.querySelectorAll('[data-em]').forEach(c=>c.onchange=upd);
+ $('evAll').onclick=()=>{B.querySelectorAll('[data-em]').forEach(c=>c.checked=true);upd()};$('evNone').onclick=()=>{B.querySelectorAll('[data-em]').forEach(c=>c.checked=false);upd()};}
+document.querySelectorAll('[name=evSrc]').forEach(r=>r.onchange=()=>{S.evSrc=r.value;renderEval();save()});
+function solveP(w,job){return new Promise(res=>{w.onmessage=e=>{if(e.data.done)res(e.data.done)};w.postMessage(job)})}
+let evBusy=false,evW=null,EV=null;
+const goalOf=(mc,pf)=>{S.mgoal=S.mgoal||{};const g=S.mgoal[mc.label];if(g)return g;return{P:pf?pf.main:0,min:'',sec:pf?pf.sec:1,base:'',tgt:''}};
+function jobObj(g){const w=[0,0,0];if(g.min!==''&&g.min!=null){w[g.sec]=1;w[g.P]+=0.001;return{obj:{kind:'lin',w},cons:{i:g.P,min:+g.min}}}w[g.P]=1;if(g.sec!==g.P)w[g.sec]+=0.001;return{obj:{kind:'lin',w},cons:null}}
+async function runJobs(jobs,tl){evBusy=true;$('evGo').textContent='停止';$('evRe')&&($('evRe').disabled=true);evW=mkWorker();
+ for(let k=0;k<jobs.length&&evBusy;k++){const j=jobs[k];$('evProg').textContent=`計算中：${j.label}（${k+1}/${jobs.length}）…`;
+  const A=await solveP(evW,{mask:j.mask,types:j.mods.map(toType),obj:j.obj,cons:j.cons,tl});if(!evBusy)break;
+  const B=await solveP(evW,{mask:j.mask,types:j.mB.map(toType),obj:j.obj,cons:j.cons,tl});j.A=A;j.B=B;j.done=true}
+ if(evW)evW.terminate();evW=null;const stopped=!evBusy;evBusy=false;$('evGo').textContent='評估';$('evProg').textContent=stopped?'已停止，下面是已算完的部分。':'';}
+function buildMachJob(i,cand){const I=S.inv,mc=I.machines[i],pf=profOf(mc);let list=mc.mods.map(m=>KIND[m.kind]&&KIND[m.kind][2]==='special'?{...m,must:1}:m),nodes=mc.nodes;if(S.evWh){list=list.concat(I.wh.mods);nodes+=I.wh.nodes}
+ const mods=groupMods(list.filter(m=>!excl(m)));const mlist=nodes>0?mods.concat([{...NODE,n:Math.min(8,nodes)}]):mods;const g=goalOf(mc,pf);const {obj,cons}=jobObj(g);
+ return{mi:i,label:mc.label,pf,g,mask:MASKS[STAGEMASK[mc.stage]||'full'],mods:mlist,mB:mlist.concat([cand]),obj,cons,cur:mc.tot}}
+$('evGo').onclick=async()=>{
+ if(evBusy){evBusy=false;if(evW)evW.terminate();evW=null;$('evGo').textContent='評估';$('evProg').textContent='已停止。';return}
+ const cand={...S.cand,n:1,must:1,isCand:true};derive(cand);const tl=+$('evTl').value;
+ if((S.evSrc||'list')==='list'){
+  const st=setup(S.useN?+S.nCnt:0);if(!st.mlist.length){$('evSum').textContent='「最佳排法」頁的模組清單是空的。';return}
+  EV={mode:'list',cand,tl,skipped:[],jobs:[{label:'目前模組清單',mask:st.mask,mods:st.mlist,mB:st.mlist.concat([cand]),obj:st.obj,cons:st.cons,P:st.P}]};
+ }else{
+  const I=S.inv;if(!I){$('evSum').textContent='還沒有存檔資料：先到「最佳排法」頁從存檔匯入。';return}
+  const ids=(S.evM||I.machines.map((_,i)=>String(i))).map(Number);const c=[cand.p,cand.e,cand.q],jobs=[],skipped=[];
+  for(const i of ids){const mc=I.machines[i],pf=profOf(mc);
+   const useful=!pf||c.some((v,j)=>v>0&&pf['peq'[j]][0]!==0);
+   if(!useful){skipped.push(`${mc.label}（這塊的${SN.filter((n,j)=>c[j]>0).join('、')}對它沒效果）`);continue}
+   jobs.push(buildMachJob(i,cand))}
+  EV={mode:'mach',cand,tl,skipped,jobs};
+  if(!jobs.length){$('evSum').textContent='勾選的機器都用不到這塊模組的加成，不值得換。';$('evOut').innerHTML=skipped.length?`<p style="font-size:14px;color:var(--mute)">已排除：${esc(skipped.join('、'))}</p>`:'';return}
+ }
+ await runJobs(EV.jobs,tl);EV.jobs.forEach(j=>{if(j.done)j.v=verdict(j)});EV.jobs.sort((a,b)=>(b.done?b.v.sc:-Infinity)-(a.done?a.v.sc:-Infinity));renderEvOut();};
+function verdict(j){const A=j.A,B=j.B;if(!B||!B.grid)return{sc:-Infinity,txt:'放不下（必放的模組太多或形狀塞不進）'};
+ const okA=A&&A.grid&&!A.infeasible,okB=!B.infeasible;const P=j.cons?j.cons.i:(j.g?j.g.P:j.P),S2=j.g?j.g.sec:null;
+ const d=(r,i)=>r&&r.grid?r.ev.tot[i]:null;
+ if(j.cons){if(!okB)return{sc:okA?-1e9:-1e8,txt:`加入後${SN[P]}也到不了 ${j.cons.min}%`};if(!okA)return{sc:1e9,txt:`加入後才達到 ${SN[P]} ${j.cons.min}%`};
+  if(S2==null)return{sc:B.best-A.best,txt:''};const g2=d(B,S2)-d(A,S2);return{sc:g2,txt:g2>0?`${SN[P]}達標下，${SN[S2]}多 ${g2}%（空出位置放其他模組）`:g2<0?`${SN[P]}達標下，${SN[S2]}反而少 ${-g2}%`:`${SN[P]}達標下，${SN[S2]}沒有變化`}}
+ const g1=d(B,P)-d(A,P);return{sc:g1,txt:g1>0?`${SN[P]} +${g1}%`:g1<0?`${SN[P]} ${g1}%`:`${SN[P]}沒有變化`}}
+function renderEvOut(){if(!EV)return;const jobs=EV.jobs.filter(j=>j.done);const f=v=>v==null?'—':(v>0?'+':'')+v+'%';
+ jobs.forEach(j=>j.v=verdict(j));const good=jobs.filter(j=>j.v.sc>1e-6).sort((a,b)=>b.v.sc-a.v.sc);
+ $('evSum').textContent=!jobs.length?'沒有算完任何一筆。':good.length?`最值得換到「${good[0].label}」：${good[0].v.txt}。${good.length>1?`另外 ${good.length-1} 台也會變好。`:''}`:'這塊放到哪裡都沒有比較好，不值得為了排模組買。';
+ const tot=r=>r&&r.grid?`${f(r.ev.tot[0])} / ${f(r.ev.tot[1])} / ${f(r.ev.tot[2])}`:'—';
+ const mach=EV.mode==='mach';
+ $('evOut').innerHTML=(EV.skipped.length?`<p style="font-size:14px;color:var(--mute)">依攻略先排除：${esc(EV.skipped.join('、'))}</p>`:'')+
+ `<div style="display:grid;gap:12px">${EV.jobs.map((j,k)=>{const v=j.v||{sc:0,txt:'還沒算'};const g=j.g;
+  return`<div style="border:1px solid var(--line);border-radius:12px;padding:10px 12px">
+  <div class="f" style="justify-content:space-between;align-items:flex-start;gap:8px"><div><span class="tipw"><button class="tipb" aria-describedby="tip${k}">${esc(j.label)} ⓘ</button><span class="tipbox" role="tooltip" id="tip${k}">${esc(profText(j.pf)).replace(/\n/g,'<br>')}</span></span>
+  ${j.cur?`<div style="font-size:12px;color:var(--mute)">遊戲裡現在　性能/效率/質量：${tot({grid:1,ev:{tot:j.cur}})}</div>`:''}</div>
+  <div style="font-weight:700;color:${v.sc>1e-6?'var(--grn)':v.sc<-1e-6?'var(--red)':'var(--mute)'}">${j.done?esc(v.txt||'—'):'還沒算'}</div></div>
+  ${mach?`<div class="w" style="margin-top:6px;align-items:flex-end"><label>主目標<select data-g="P" data-j="${k}" style="width:110px">${SN.map((n,i)=>`<option value="${i}"${i==g.P?' selected':''}>${n}</option>`).join('')}</select></label>
+   <label>至少（%，空白＝越高越好）<input type="number" data-g="min" data-j="${k}" value="${esc(g.min??'')}" style="width:120px"></label>
+   <label>次要目標<select data-g="sec" data-j="${k}" style="width:110px">${SN.map((n,i)=>`<option value="${i}"${i==g.sec?' selected':''}>${n}</option>`).join('')}</select></label>
+   <label>速度換算：基礎<input type="number" data-g="base" data-j="${k}" value="${esc(g.base??'')}" style="width:80px" placeholder="24"></label><label>目標/天<input type="number" data-g="tgt" data-j="${k}" value="${esc(g.tgt??'')}" style="width:80px" placeholder="70"></label>
+   <button class="btn" data-rc="${k}" style="min-height:44px">依目標重算這台</button></div>`:''}
+  ${j.done?`<table style="margin-top:6px"><thead><tr><th></th><th>性能 / 效率 / 質量</th><th></th></tr></thead><tbody>
+  <tr><td>不加這塊（最佳）</td><td>${tot(j.A)}</td><td rowspan="2">${j.B&&j.B.grid?`<button class="btn" data-ev="${k}" style="min-height:36px;font-size:14px">看排法</button>`:''}</td></tr>
+  <tr><td>加入後（最佳）</td><td>${tot(j.B)}</td></tr></tbody></table>
+  <div hidden data-evr="${k}"><div style="display:flex;gap:24px;flex-wrap:wrap"><div><div style="font-size:13px;color:var(--mute)">不加這塊</div><div class="mini">${j.A&&j.A.grid?gridHTML(j.A,j.mods,2):''}</div></div><div><div style="font-size:13px;color:var(--mute)">加入後（「新」＝這塊）</div><div class="mini">${j.B&&j.B.grid?gridHTML(j.B,j.mB,2):''}</div></div></div></div>`:''}
+  </div>`}).join('')}</div>
+ <p style="font-size:13px;color:var(--mute)">機器上原本裝的特殊模組一律保留。兩邊都是用同樣的模組重新排過的最佳結果，所以差別就是這塊本身帶來的。有設「至少」時，會先確保主目標達標，再比次要目標，例如速度只要 70/天，這塊能不能省下位置多放質量或效率模組。滑過或點機器名稱可以看攻略對它各數值的說明。</p>`;
+ $('evOut').querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>{const d=$('evOut').querySelector(`[data-evr="${b.dataset.ev}"]`);d.hidden=!d.hidden;b.textContent=d.hidden?'看排法':'收起'});
+ $('evOut').querySelectorAll('[data-g]').forEach(el=>el.onchange=()=>{const j=EV.jobs[+el.dataset.j],g={...j.g},k=el.dataset.g;
+  g[k]=['P','sec'].includes(k)?+el.value:el.value;
+  if((k==='base'||k==='tgt')&&+g.base>0&&+g.tgt>0){g.P=0;g.min=String(Math.max(0,Math.ceil((+g.tgt-+g.base)*100/+g.base-1e-9)))}
+  S.mgoal=S.mgoal||{};S.mgoal[j.label]=g;j.g=g;save();renderEvOut()});
+ $('evOut').querySelectorAll('[data-rc]').forEach(b=>b.onclick=async()=>{if(evBusy)return;const j=EV.jobs[+b.dataset.rc];const nj=buildMachJob(j.mi,EV.cand);EV.jobs[+b.dataset.rc]=nj;await runJobs([nj],EV.tl);renderEvOut()});
+}
+
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??null);
+}
+</script><script>
+(function(){
+const EN={"模組槽排法計算器": "Module Bay Layout Calculator", "模組槽排法查詢": "Module bay layout lookup", "最佳排法": "Best Layout", "新模組評估": "New Module Check", "模組槽": "Module bay", "模組": "Modules", "目標": "Goal", "結果": "Result", "評估結果": "Results", "要評估的模組": "Module to check", "跟什麼比較": "Compare against", "輸入你手上的模組（含各機器的特殊模組），設好主目標和次要目標，再按「計算最佳排法」。頁面會在你的瀏覽器裡搜尋分數最高的擺法，算進頂部掛載、側邊掛載、接收器、負反饋和節點的加成。": "Enter the modules you own (including machine-specific modules), set a main goal and a secondary goal, then press \"Find best layout\". The page searches for the best layout right in your browser, counting Top Mount, Side Mount, Receiver, Negative Feedback and node bonuses.", "模組槽排法計算器：輸入每塊模組的形狀、性能、效率、質量數值與詞條（頂部掛載、側邊掛載、接收器、負反饋），加上節點與模組槽形狀，頁面在瀏覽器裡搜尋分數最高的擺法並畫出格子圖。類似遊戲背包配置或俄羅斯方塊擺放最佳化工具。": "Module bay layout calculator for Probably Stolen: enter each module's shape, Performance, Efficiency and Quality values and effects, plus nodes and the bay shape; the page finds the best layout in your browser and draws it.", "在店裡或拿到一塊新模組時，輸入它的數值，算算看它放進哪台機器提升最多，或是根本不值得買。這頁只用來評估，不會改動「最佳排法」那頁的任何設定。": "When you see a new module in a shop or loot one, enter it here to see which machine it improves most, or whether it is not worth buying. This tab only evaluates; it never changes anything on the Best Layout tab.", "選「種類＋形狀＋詞條」，數值會自動算好，算法與遊戲一致：先乘形狀倍率，再照詞條順序（遊戲說明裡由上到下）一個一個乘，每一步都捨去小數。退化和自學習照遊戲上目前的數值填。數值跟遊戲對不上時，可以改選「自訂」手動輸入。": "Pick type + shape + effects and the stats are calculated the same way the game does: shape multiplier first, then each effect in order (top to bottom in the game tooltip), truncating decimals at every step. For Degrading and Learning Algorithm, enter the current values shown in game. If a value doesn't match the game, choose \"Custom\" and type it in.", "＋ 新增模組": "+ Add module", "載入範例": "Load example", "全部清空": "Clear all", "從存檔匯入": "Import from save", "複製路徑": "Copy path", "已複製": "Copied", "請手動選取複製": "Select and copy manually", "瀏覽器不允許網頁指定開檔視窗的起始資料夾，所以：先按「複製路徑」，再按「從存檔匯入」，在開檔視窗下方的「檔案名稱」欄貼上、按 Enter 就會跳到存檔資料夾，再選 save_數字.es3。選過一次後，瀏覽器通常會記住這個資料夾。檔案只在你的瀏覽器裡讀取，不會上傳、也不會改動。": "Browsers don't let a page choose the folder a file dialog opens in, so: press \"Copy path\", then \"Import from save\", paste into the file name box of the dialog and press Enter to jump to the save folder, then pick save_<number>.es3. Browsers usually remember the folder afterwards. The file is read only in your browser; it is never uploaded or changed.", "模組排序": "Sort modules", "不排序（照加入順序）": "No sorting (order added)", "功能（特殊模組優先）": "Function (special modules first)", "數值": "Stat", "形狀": "Shape", "詞條": "Effects", "種類": "Type", "依哪個數值": "By stat", "依形狀": "By shape", "性能（高到低）": "Performance (high to low)", "效率（高到低）": "Efficiency (high to low)", "質量（高到低）": "Quality (high to low)", "格數（大到小）": "Cell count (large to small)", "優先": " first", "使用節點（1×2，吸收相鄰模組 20%）": "Use nodes (1×2, absorbs 20% of adjacent modules)", "數量": "Count", "勾選「使用節點」就會加進去。": "Tick \"Use nodes\" to add them.", "（每種節點數各估算 0.7 秒，正式結果以「計算最佳排法」為準）": "(each node count is estimated for 0.7 s; the real result comes from \"Find best layout\")", "正在估算節點的效果…": "Estimating the effect of nodes…", "節點對這組模組幫助不大。": "Nodes don't help much with these modules.", "提示：用": "Tip: use", "個節點最好": " nodes for the best result", "，不用節點達不到目標": "; without nodes the goal can't be reached", "你目前設定": "You currently have", "個。": ".", "新模組": "New module", "刪除模組": "Delete module", "必放": "Required", "固定": "fixed", "專用，不會有詞條": "only, has no effects", "（固定）・": " (fixed) · ", "形狀：": "Shape: ", "目前性能": "Current Perf.", "目前效率": "Current Eff.", "目前質量": "Current Qual.", "的數值會隨使用改變：照遊戲說明視窗填目前的數值，有「基礎」就填括號裡的基礎值。空白就用滿值計算。": " changes with use: enter the current values from the game tooltip (use the base value in brackets if shown). Leave blank to use the full value.", "（無詞條）": "(no effect)", "自訂（手動輸入數值）": "Custom (enter values)", "通用模組": "General modules", "特殊：": "Special: ", "性能模組": "Performance Module", "效率模組": "Efficiency Module", "質量模組": "Quality Module", "超頻模組": "Overclock Module", "環保模組": "Eco Module", "精煉模組": "Refinement Module", "流線化模組": "Streamlining Module", "節點（中）": "Node (Medium)", "金屬打印模組": "Metal Printing Module", "計算機數控模組": "Computer Numerical Control Module", "近戰武器批量打印模組": "Melee Weapon Batch Printing Module", "熔爐模組（高爐）": "Furnace Module (Blast)", "熔爐模組（垃圾處理）": "Furnace Module (Junk Processing)", "警報發射器模組": "Alarm Transmitter Module", "蒸發器溶劑回收模組": "Evaporator Solvent Recovery Module", "化學設備模組": "Chemical Equipment Module", "營養果水耕模組": "Nutrifruit Hydroponic Module", "夢菇中和水耕模組": "Dream Cap Neutralizer Hydroponic Module", "棉花自動織布水耕模組": "Cotton Auto-Loom Hydroponic Module", "夢魘菇水耕模組": "Nightmare Cap Hydroponic Module", "填充草生產水耕模組": "Filler Grass Hydroponic Module", "水蘆葦濾芯水耕模組": "Water Reed Filter Hydroponic Module", "水耕走私模組": "Hydroponic Smuggling Module", "損壞模組（Corrupted）": "Corrupted Module", "（數值照存檔）": " (values from save)", "2×2 方塊": "2×2 square", "L 形（4 格）": "L shape (4)", "T 形（4 格）": "T shape (4)", "轉角（3 格）": "Corner (3)", "C 形（5 格）": "C shape (5)", "P 形（5 格）": "P shape (5)", "長條 4 格": "Bar (4)", "長條 3 格": "Bar (3)", "節點 1×2": "Node 1×2", "優質 ×1.2": "Premium ×1.2", "劣質 ×0.8": "Inferior ×0.8", "過載 ×2": "Overcharged ×2", "退化 ×2": "Degrading ×2", "自學習算法": "Learning Algorithm", "負反饋 ×1.25": "Negative Feedback ×1.25", "接收器": "Receiver", "頂部掛載": "Top Mount", "側邊掛載（左）": "Side Mount (left)", "負反饋": "Negative Feedback", "退化": "Degrading", "過載": "Overcharged", "自學習": "Learning Algorithm", "優質": "Premium", "劣質": "Inferior", "頂部未貼邊": "Top Mount not touching", "側邊未貼邊": "Side Mount not touching", "吸收相鄰模組": "absorbs adjacent modules", "輔助節點：吸收相鄰模組": "Support node: absorbs adjacent modules", "頂部": "Top", "側邊": "Side", "7×5 全格": "7×5 full", "去四角（31 格）": "No corners (31)", "環形（26 格）": "Ring (26)", "點格子切換可用或不可用": "Click a cell to toggle it", "可用": "usable", "不可用": "blocked", "主目標": "Main goal", "質量為主": "Quality", "速度為主": "Speed", "質量至少（%）": "Quality at least (%)", "不限": "no limit", "設備為淨水器": "Machine is a Water Purifier", "機器基礎速度（/天）": "Machine base speed (/day)", "目標速度（/天）": "Target speed (/day)", "機器基礎耗電（/天，可空）": "Machine base power (/day, optional)", "例：": "e.g. ", "次要目標": "Secondary goal", "搜尋時間": "Search time", "5 秒（快）": "5 s (fast)", "15 秒（建議）": "15 s (recommended)", "30 秒": "30 s", "60 秒（最準）": "60 s (most accurate)", "性能（做得更快）": "Performance (faster)", "效率（更省電）": "Efficiency (less power)", "性能、效率平衡": "Balance Perf. & Eff.", "質量、效率平衡": "Balance Qual. & Eff.", "排除「退化」模組（每次使用正面數值會下降 1%）": "Exclude Degrading modules (positive stats drop 1% per use)", "排除「過載」模組（每次使用 10% 會損壞）": "Exclude Overcharged modules (10% chance to break per use)", "沒填質量下限：會把質量拉到最高，再看次要目標。": "No quality minimum: quality is maximised first, then the secondary goal.", "先確保質量至少": "First make sure Quality is at least", "，達標後再照次要目標排。": ", then optimise the secondary goal.", "淨水器的性能是清除雜質的速度，沒有固定數值，所以直接把性能堆到最高；只有在不影響性能的前提下，才用剩下的空間照次要目標放。": "A Water Purifier's Performance is how fast it removes contaminants and has no fixed value, so Performance is maximised; leftover space goes to the secondary goal only if it doesn't lower Performance.", "填上機器基礎速度和目標速度，就會換算成需要的性能；沒填就把性能拉到最高。": "Enter the base and target speed to convert them into the Performance needed; otherwise Performance is maximised.", "速度＝基礎＋基礎×性能÷100（捨去小數）。從": "Speed = base + base × Perf ÷ 100 (truncated). From", "拉到": " to ", "天，需要性能至少": "/day needs Performance of at least", "「平衡」會讓兩項盡量一樣高，做不到就盡量都有。耗電＝基礎−基礎×效率÷100（捨去小數，最少 1）。": "\"Balance\" keeps both as equal as possible, or at least gets some of each. Power = base − base × Eff ÷ 100 (truncated, minimum 1).", "計算最佳排法": "Find best layout", "計算中…": "Calculating…", "搜尋中…已檢查": "Searching… checked", "種擺法，（": " layouts (", "搜尋中…": "Searching…", "搜尋中，完成後會自動跳到結果": "Searching; the page jumps to the result when done", "完成，結果在下方": "Done, see the result below", "按「計算最佳排法」開始。": "Press \"Find best layout\" to start.", "先新增至少一塊模組。": "Add at least one module first.", "已搜尋完全部可能，這就是最佳解（": "Searched every possibility; this is the best layout (", "搜尋了": "Searched for ", "秒（時間到），最佳解在第": " s (time limit); the best layout was found at ", "秒找到。通常已是最佳，想更確定可以拉長搜尋時間再算一次。": " s. It's usually the best already; raise the search time to be more certain.", "秒）。": " s).", "找不到擺法：必放的模組放不下這個模組槽。試著取消部分「必放」或開放更多格子。": "No layout found: the required modules don't fit this bay. Untick some \"Required\" boxes or open more cells.", "⚠ 達不到目標：": "⚠ Goal not reached: ", "最高只能到": " can only reach ", "（目標": " (goal ", "）。下面是": "). Below is the layout with the highest ", "最高的擺法。": ".", "⚠ 手動調整後": "⚠ After manual change, ", "，低於目標": ", below the goal of ", "只有": " is only ", "已手動調整，數值已重新計算。": "Adjusted manually; values recalculated.", "編號": "No.", "擺放後性能": "Perf. placed", "效率": "Efficiency", "性能": "Performance", "質量": "Quality", "拿到的加成": "Bonuses", "速度": "Speed", "耗電": "Power", "換成其他同形狀模組": "Swap with another module of the same shape", "・沒有了": " · none left", "・在": " · in", "（已在這台）": " (already in this machine)", "沒放進去：": "Not placed: ", "全部模組都放進去了。": "Every module was placed.", "（沒有位置資料：要先「從存檔匯入」重新讀檔，再按「用勾選的來源排」，結果才會標出每塊模組在哪裡。）": "(No location data: re-import the save, then press \"Use ticked sources\" to see where each module is.)", "性能為主": "Performance", "效率為主": "Efficiency", "特殊／只有負值　格子上的數字＝左邊模組列表的編號": "Special / negative only   Numbers in cells = module list numbers", "格子上的數字＝左邊模組列表的編號": "Numbers in cells = module list numbers", "套用到": "Apply to", "照這個排法在遊戲裡裝好後按這裡，頁面會更新：這台換成新排法，其餘拿出來的模組回到倉庫。": "Press this after installing the layout in game: the machine gets the new layout and the other modules you took out go back to storage.", "存檔的模組來源": "Save module sources", "倉庫": "storage", "台機器": " machines", "・要排：": " · arranging: ", "（點這裡": " (click to ", "收起": "collapse", "展開": "expand", "勾選要拿來排的模組來源：": "Tick the module sources to use:", "倉庫（沒裝上去的）：": "Storage (not installed): ", "塊模組、": " modules, ", "個節點": " nodes", "塊、": " modules, ", "節點・模組槽": " nodes · bay ", "格・目前 性能": " cells · now Perf.", "已套用新排法": "new layout applied", "要排的機器（套用模組槽大小和基礎耗電，排完可以「套用」回這台）": "Machine to arrange (uses its bay size and base power; you can \"Apply\" the result back)", "不指定": "none", "選了機器會自動勾它自己的模組（拆下來重排）。": "Choosing a machine also ticks its own modules (taken out and rearranged).", "損壞機器裡和報廢的": "Modules in broken machines and ruined ones (", "塊不列入。": ") are skipped.", "用勾選的來源排（取代目前清單）": "Use ticked sources (replaces current list)", "清除存檔資料": "Clear save data", "清除讀進來的存檔資料？（不會動到你的存檔檔案）": "Clear the imported save data? (Your save file is not touched.)", "已讀取": "Loaded", "（存檔時間": " (saved ", "）。數字跟遊戲對不上的話，多半是選到舊檔或備份。勾選來源後按「用勾選的來源排」。": "). If numbers don't match the game, you probably picked an old file or a backup. Tick sources, then press \"Use ticked sources\".", "讀取中…": "Reading…", "讀不出來：": "Could not read: ", "。請確認選的是 save_數字.es3（不是 SaveFile.es3，那個只有按鍵設定）。": ". Make sure you picked save_<number>.es3 (not SaveFile.es3, which only holds key bindings).", "找不到倉庫資料（mainInvJSON）": "No storage data found (mainInvJSON)", "已放入": "Added ", "塊模組（合併成": " modules (merged into ", "列）、": " rows), ", "個節點。": " nodes.", "頁面會當作你已經在遊戲裡：": "The page will assume you have, in game:", "・照這個排法裝好這台": "· installed this layout in the machine", "・把機器上拔下來、這次沒用到的模組放回倉庫": "· put modules taken out of machines but not used back into storage", "（沒有）": " (none)", "遊戲裡沒照這樣做的話，之後的數量會對不上，可以重新讀存檔同步。": "If you didn't, later counts won't match; re-import the save to resync.", "已套用到": "Applied to", "。從機器拔下來放回倉庫：": ". Taken out of machines back to storage: ", "沒有": "none", "、節點 ×": ", nodes ×", "。倉庫現在有": ". Storage now has ", "（從": " (from ", "倉庫（剛從機器拔下）": "Storage (just taken out)", "儲藏區（擴建）": "Storage Bay (Expanded)", "槍械師儲藏區": "Gunsmith Storage Bay", "儲藏區": "Storage Bay", "工具箱": "Toolbox", "醫療艙物資箱": "Med Bay Supply Box", "走私者暗格": "Smuggler's Compartment", "3D 打印機": "3D Printer", "打印機": "Printer", "熔爐": "Furnace", "淨水器": "Water Purifier", "水分收集器": "Moisture Farm", "幻影投影儀": "Mirage Projector", "警報器": "Alarm System", "密碼解序器": "Cryptographic Desequencer", "蒸發器": "Evaporator", "水耕系統": "Hydroponic System", "DNA 操縱器": "DNA Manipulator", "拆解機": "Deconstructor", "彈藥復裝機": "Ammo Press", "循環水養殖系統": "Recirculating Aquaculture System", "化學設備": "Chemical Equipment", "號": "", "「最佳排法」頁目前的模組清單（照那頁的模組槽和目標）": "Module list on the Best Layout tab (its bay and goals)", "存檔裡的機器（要先在「最佳排法」頁從存檔匯入）": "Machines in the save (import a save on the Best Layout tab first)", "會先依攻略把這塊模組的加成對它沒用的機器濾掉（例如熔爐不吃性能），再逐台計算。每台的目標可以在結果裡自己設。": "Machines that can't use this module's bonuses (e.g. the Furnace ignores Performance) are filtered out first, then each machine is calculated. You can set each machine's goal in the results.", "重排時也可以用倉庫的模組": "Also use storage modules when rearranging", "全選": "Select all", "全不選": "Select none", "每次搜尋時間": "Search time per run", "0.7 秒（快）": "0.7 s (fast)", "1.5 秒": "1.5 s", "3 秒（較準）": "3 s (more accurate)", "評估": "Check", "停止": "Stop", "還沒評估。": "Not checked yet.", "計算中：": "Calculating: ", "已停止。": "Stopped.", "已停止，下面是已算完的部分。": "Stopped; below are the finished ones.", "還沒有存檔資料：先到「最佳排法」頁按「從存檔匯入」。": "No save data yet: press \"Import from save\" on the Best Layout tab first.", "還沒有存檔資料：先到「最佳排法」頁從存檔匯入。": "No save data yet: import a save on the Best Layout tab first.", "「最佳排法」頁的模組清單是空的。": "The module list on the Best Layout tab is empty.", "目前模組清單": "Current module list", "勾選的機器都用不到這塊模組的加成，不值得換。": "None of the ticked machines can use this module's bonuses; not worth it.", "依攻略先排除：": "Filtered out by the guide: ", "（這塊的": " (this module's ", "對它沒效果）": " has no effect there)", "最值得換到「": "Best place: \"", "」：": "\": ", "另外": "Also ", "台也會變好。": " more machines would improve.", "這塊放到哪裡都沒有比較好，不值得為了排模組買。": "It doesn't improve any machine; not worth buying for layouts.", "沒有算完任何一筆。": "Nothing finished.", "遊戲裡現在　性能/效率/質量：": "In game now   Perf/Eff/Qual: ", "還沒算": "not calculated", "至少（%，空白＝越高越好）": "At least (%, blank = as high as possible)", "速度換算：基礎": "Speed conversion: base", "目標/天": "Target/day", "依目標重算這台": "Recalculate this machine", "性能 / 效率 / 質量": "Perf / Eff / Qual", "不加這塊（最佳）": "Without it (best)", "加入後（最佳）": "With it (best)", "看排法": "Show layout", "不加這塊": "Without it", "加入後（「新」＝這塊）": "With it (\"New\" = this module)", "放不下（必放的模組太多或形狀塞不進）": "Doesn't fit (too many required modules or the shape can't fit)", "加入後": "With it, ", "也到不了": " still can't reach ", "加入後才達到": "Only reaches with it: ", "達標下，": " met, ", "多": " +", "反而少": " drops by ", "沒有變化": "no change", "（空出位置放其他模組）": " (frees space for other modules)", "機器上原本裝的特殊模組一律保留。兩邊都是用同樣的模組重新排過的最佳結果，所以差別就是這塊本身帶來的。有設「至少」時，會先確保主目標達標，再比次要目標，例如速度只要 70/天，這塊能不能省下位置多放質量或效率模組。滑過或點機器名稱可以看攻略對它各數值的說明。": "Special modules already in a machine are always kept. Both sides are re-optimised with the same modules, so the difference is what this module adds. With \"At least\" set, the main goal is met first and the secondary goal compared, e.g. if you only need 70/day, whether this module frees space for more Quality or Efficiency. Hover or tap a machine name to see what each stat does there.", "攻略查不到這台機器的資料。": "The guides have no data for this machine.", "建議：": "Advice: ", "列印速度": "print speed", "可提升品質物品的列印質量（只算 25%）": "print quality on eligible items (counts 25%)", "沒有效果": "no effect", "耗電（每滿 12.5% 少 1 耗電）": "power (−1 per full 12.5%)", "金屬錠純度（每滿 100% 升一級；裝高爐模組時第一個 100% 不算）": "ingot purity (+1 grade per full 100%; with the Blast module the first 100% doesn't count)", "每晚清除的雜質量": "contaminants removed per night", "耗電（每滿 20% 少 1）": "power (−1 per full 20%)", "降低清不掉的雜質下限（50% ÷3、75% ÷5、100% ÷12.5、200% 歸零；負值沒影響）": "lowers the contaminant floor it can't remove (50% ÷3, 75% ÷5, 100% ÷12.5, 200% to zero; negative has no effect)", "產水量（每 1% 增減 10 ml）": "water output (±10 ml per 1%)", "耗電（每滿 25% 少 1）": "power (−1 per full 25%)", "水質（每滿 50% 升一級）": "water quality (+1 grade per full 50%)", "店面吸引力（只算 25%）": "shop attractiveness (counts 25%)", "耗電（每滿 6.25% 少 1）": "power (−1 per full 6.25%)", "店面吸引力（只算 50%）": "shop attractiveness (counts 50%)", "防盜機率（+50% 起完全防盜）": "theft prevention (full at +50%)", "製卡速度（只在 4、16、28、52、90、128、204、279、355% 這些門檻變快）": "keycard speed (only faster at 4, 16, 28, 52, 90, 128, 204, 279, 355%)", "耗電（每滿 10% 少 1）": "power (−1 per full 10%)", "只影響耗電": "only affects power", "每滿 125% 多陳年 1 天": "+1 day of ageing per full 125%", "每晚蒸發量": "volume evaporated per night", "收集到的蒸氣量": "vapour captured", "生長速度（只算 50%）": "growth rate (counts 50%)", "最大產量（只算 50%）": "max yield (counts 50%)", "操作速度（只算 50%）": "operation speed (counts 50%)", "成功率（只算 50%）": "success chance (counts 50%)", "攻略沒寫，推測是拆解速度": "not documented; probably dismantling speed", "攻略沒寫，效果不明": "not documented; effect unknown", "建議堆性能，讓工作少花幾晚完成；超頻耗電大，用效率或環保補。要印金屬或槍械晶片時，得裝金屬打印／計算機數控模組。": "Stack Performance so jobs take fewer nights; Overclock costs a lot of power, so offset it with Efficiency or Eco. Metal or gun chips need the Metal Printing / CNC modules.", "性能完全沒用。堆質量提高純度，或堆效率省電；如果助熔劑已保證最高品質，只要堆效率。": "Performance does nothing. Stack Quality for purity or Efficiency to save power; if your flux already guarantees top quality, just stack Efficiency.", "性能決定一晚清多少，質量決定最後能多純；要做純水就需要質量。": "Performance sets how much is cleaned per night; Quality sets how pure it can get. Pure water needs Quality.", "質量決定水質，但只有跨過 50% 的倍數才有效；性能決定產量。": "Quality sets water quality, but only at multiples of 50%; Performance sets output.", "性能和質量都加吸引力，但質量算一半、性能只算四分之一，同樣數值堆質量比較划算（攻略註明比例可能不準）。": "Performance and Quality both add attractiveness, but Quality counts half and Performance a quarter, so Quality is better value (the guide notes the ratios may be off).", "性能堆到 +50% 就完全防盜，再多沒用，剩下的空間拿去堆效率。": "+50% Performance prevents all thefts; more is useless, so put the rest into Efficiency.", "質量沒用。性能只有跨過門檻才變快，剛好卡在門檻上就夠了。": "Quality does nothing. Performance only helps at breakpoints, so landing just on one is enough.", "質量每滿 125% 才多 1 天，沒跨門檻等於沒用；性能不會讓它變快。": "Quality only adds a day per full 125%; below a breakpoint it does nothing. Performance doesn't speed it up.", "攻略建議先顧效率，因為它每晚都在跑。": "Guides suggest Efficiency first, since it runs every night.", "攻略建議先顧效率，因為每晚都在跑；質量提高最大產量。": "Guides suggest Efficiency first, since it runs every night; Quality raises max yield.", "性能和質量都只算一半。": "Performance and Quality both count half.", "攻略沒有寫拆解機吃哪些數值，這裡是推測。": "The guides don't say which stats the Deconstructor uses; this is a guess.", "格）": " cells)", "格": " cells", "秒": " s", "天": "/day", "塊・": " modules · ", "塊": " ", "依": "by ", "形": " shape", "第": "#", "列第": " row ", "功能": "Function", "目標速度": "Target speed", "未達標": "not met", "（": " (", "新": "New", "/天": "/day", "/天，需要性能至少": "/day needs Performance of at least", "節點": "Node", "沒放進去的模組（": "Unplaced modules (", "種，共": " kinds, ", "塊）": " total)", "省電為主": "Power saving", "耗電最多（/天，空白＝越省越好）": "Power at most (/day, blank = as low as possible)", "性能、質量平衡": "Balance Perf. & Qual.", "沒填耗電上限：會把效率拉到最高（最省電），再看次要目標。": "No power limit: Efficiency is maximised (lowest power) first, then the secondary goal.", "要換算耗電，請填「機器基礎耗電」。": "To convert power, fill in \"Machine base power\".", "耗電＝基礎−基礎×效率÷100（捨去小數，最少 1）。從": "Power = base − base × Eff ÷ 100 (truncated, minimum 1). From", "降到": " down to ", "/天，需要效率至少": "/day needs Efficiency of at least", "沒填耗電上限：會盡量降到最低耗電 1/天（效率至少": "No power limit: aims for the minimum power of 1/day (Efficiency at least", "%），效率再高也不會更省，所以達到後就照次要目標排。": "%); more Efficiency saves nothing, so after that the secondary goal is optimised.", "從": "From", "無": "None", "次要至少保留（%）": "Keep secondary at least (%)", "會盡量把耗電降到最低的 1/天（效率至少": "Power is lowered as far as the minimum of 1/day (Efficiency at least", "%），效率再高也不會更省。": "%); more Efficiency saves nothing.", "會把效率拉到最高（最省電）；填「機器基礎耗電」可以算出降到 1/天需要多少效率。": "Efficiency is maximised (lowest power); fill in \"Machine base power\" to work out the Efficiency needed for 1/day.", "同時": " Meanwhile ", "至少保留": " keeps at least ", "在同樣省電的前提下，": " At equal power, ", "越高越好。": " as high as possible.", "質量至少保留（%）": "Keep Quality at least (%)", "速度至少保留（/天）": "Keep speed at least (/day)", "同時質量至少保留": " Meanwhile Quality keeps at least", "在同樣省電的前提下，質量越高越好。": " At equal power, Quality as high as possible.", "在同樣省電的前提下，性能越高越好。": " At equal power, Performance as high as possible.", "同時速度至少保留": " Meanwhile speed keeps at least", "（性能至少": " (Performance at least", "要換算速度，請填「機器基礎速度」。": " To convert speed, fill in \"Machine base speed\".", "說明": "Help", "填 0 或空白：質量越高越好。": "0 or blank: Quality as high as possible.", "填數字：質量至少要到這個值，達標後剩下的空間照次要目標排。": "A number: Quality must reach at least this value; leftover space then goes to the secondary goal.", "填 0 或空白：性能（速度）越高越好。": "0 or blank: Performance (speed) as high as possible.", "填數字：速度至少要到這個值，達標後剩下的空間照次要目標排。": "A number: speed must reach at least this value; leftover space then goes to the secondary goal.", "填上機器基礎速度和目標速度，就會換算成需要的性能；目標速度填 0 或空白就把性能拉到最高。": "Enter the base and target speed to convert them into the Performance needed; with a target of 0 or blank, Performance is maximised.", "質量下限填 0 或空白：會把質量拉到最高，再看次要目標。": "Quality minimum 0 or blank: Quality is maximised first, then the secondary goal."}, T2S={"組": "组", "詢": "询", "計": "计", "輸": "输", "塊": "块", "狀": "状", "質": "质", "數": "数", "與": "与", "詞": "词", "條": "条", "頂": "顶", "掛": "挂", "載": "载", "側": "侧", "邊": "边", "負": "负", "饋": "馈", "節": "节", "點": "点", "頁": "页", "瀏": "浏", "覽": "览", "裡": "里", "尋": "寻", "擺": "摆", "並": "并", "畫": "画", "圖": "图", "類": "类", "遊": "游", "戲": "戏", "羅": "罗", "評": "评", "機": "机", "設": "设", "標": "标", "會": "会", "進": "进", "範": "范", "從": "从", "檔": "档", "匯": "汇", "複": "复", "製": "制", "徑": "径", "許": "许", "網": "网", "開": "开", "視": "视", "資": "资", "夾": "夹", "稱": "称", "欄": "栏", "貼": "贴", "選": "选", "過": "过", "後": "后", "記": "记", "這": "这", "個": "个", "讀": "读", "傳": "传", "動": "动", "順": "顺", "優": "优", "種": "种", "鄰": "邻", "說": "说", "捨": "舍", "學": "学", "習": "习", "對": "对", "時": "时", "訂": "订", "換": "换", "環": "环", "為": "为", "備": "备", "淨": "净", "礎": "础", "電": "电", "損": "损", "壞": "坏", "間": "间", "議": "议", "準": "准", "結": "结", "編": "编", "號": "号", "買": "买", "來": "来", "麼": "么", "較": "较", "單": "单", "還": "还", "沒": "没", "長": "长", "頻": "频", "煉": "炼", "線": "线", "屬": "属", "戰": "战", "爐": "炉", "處": "处", "報": "报", "發": "发", "劑": "剂", "營": "营", "養": "养", "統": "统", "夢": "梦", "織": "织", "魘": "魇", "產": "产", "蘆": "芦", "葦": "苇", "濾": "滤", "轉": "转", "無": "无", "專": "专", "輔": "辅", "隨": "随", "變": "变", "滿": "满", "刪": "删", "確": "确", "達": "达", "雜": "杂", "響": "响", "讓": "让", "兩": "两", "項": "项", "盡": "尽", "樣": "样", "幫": "帮", "檢": "检", "試": "试", "著": "着", "調": "调", "於": "于", "儀": "仪", "碼": "码", "縱": "纵", "彈": "弹", "藥": "药", "復": "复", "裝": "装", "倉": "仓", "庫": "库", "儲": "储", "區": "区", "擴": "扩", "槍": "枪", "師": "师", "醫": "医", "療": "疗", "艙": "舱", "廢": "废", "併": "并", "餘": "余", "剛": "刚", "當": "当", "經": "经", "話": "话", "現": "现", "請": "请", "舊": "旧", "認": "认", "鍵": "键", "幾": "几", "補": "补", "錠": "锭", "純": "纯", "級": "级", "證": "证", "歸": "归", "決": "决", "減": "减", "註": "注", "盜": "盗", "門": "门", "檻": "槛", "夠": "够", "陳": "陈", "氣": "气", "顧": "顾", "寫": "写", "測": "测", "筆": "笔", "別": "别", "帶": "带"};
+const CN_PRE=[['列印','打印'],['搜尋','搜索'],['資料夾','文件夹'],['檔案','文件'],['開檔','打开文件'],['滑過','悬停'],['預設','默认']];
+const enKeys=Object.keys(EN).sort((a,b)=>b.length-a.length);
+const esc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const enRe=new RegExp(enKeys.map(esc).join('|'),'g');
+const PUN={'，':', ','。':'. ','：':': ','、':', ','（':' (','）':')','「':'"','」':'"','・':' · ','＋':' + ','／':' / ','　':' ','；':'; ','？':'? ','！':'! ','…':'…','＝':' = ','×':'×','÷':'÷','−':'−'};
+const CJK=/[\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]/;
+function toEn(s){if(!CJK.test(s))return s;let r=s.replace(enRe,m=>EN[m]);r=r.replace(/[，。：、（）「」・＋／　；？！＝]/g,m=>PUN[m]||m);return r.replace(/\.(?=["A-Z])/g,'. ').replace(/ {2,}/g,' ').replace(/ ([,.):;])/g,'$1').replace(/\( /g,'(')}
+function toCN(s){if(!CJK.test(s))return s;let r=s;for(const [a,b] of CN_PRE)r=r.split(a).join(b);let o='';for(const ch of r)o+=T2S[ch]||ch;return o.replace(/3D 打印机/g,'3D打印机')}
+let LANG='en';try{LANG=JSON.parse(localStorage.getItem('bayCalcLang')||'"en"')}catch(e){}
+const tr=s=>LANG==='zh-TW'?s:LANG==='zh-CN'?toCN(s):toEn(s);
+window.__tr=s=>tr(String(s));
+const REC=new WeakMap(),ATTR=['placeholder','aria-label','title','label'];
+function skip(n){const p=n.nodeType===3?n.parentElement:n;return !p||p.closest('script,style,textarea,[data-noi18n],code')}
+function doText(n){if(skip(n))return;let r=REC.get(n);const v=n.nodeValue;if(!r||v!==r.t){r={o:v};REC.set(n,r)}const t=tr(r.o);r.t=t;if(v!==t)n.nodeValue=t}
+function doAttrs(el){if(skip(el))return;let m=REC.get(el);if(!m){m={};REC.set(el,m)}for(const a of ATTR){if(!el.hasAttribute(a))continue;const v=el.getAttribute(a);const r=m[a];if(!r||v!==r.t)m[a]={o:v};const t=tr(m[a].o);m[a].t=t;if(v!==t)el.setAttribute(a,t)}}
+function walk(root){if(root.nodeType===3){doText(root);return}if(root.nodeType!==1)return;doAttrs(root);const w=document.createTreeWalker(root,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){if(n.nodeType===3)doText(n);else doAttrs(n)}}
+let busy=false;const mo=new MutationObserver(ms=>{if(busy)return;busy=true;try{for(const m of ms){if(m.type==='characterData')doText(m.target);else if(m.type==='attributes')doAttrs(m.target);else m.addedNodes.forEach(walk)}}finally{busy=false}});
+const TITLE=document.title;
+function applyAll(){document.documentElement.lang=LANG==='en'?'en':LANG==='zh-CN'?'zh-Hans':'zh-Hant';document.title=tr(TITLE);busy=true;try{walk(document.body)}finally{busy=false}}
+const oc=window.confirm.bind(window);window.confirm=m=>oc(tr(String(m)));
+function start(){const sel=document.getElementById('lang');sel.value=LANG;sel.onchange=()=>{LANG=sel.value;try{localStorage.setItem('bayCalcLang',JSON.stringify(LANG))}catch(e){}applyAll()};
+ applyAll();mo.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:ATTR})}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+})();
+</script>
+</body></html>
