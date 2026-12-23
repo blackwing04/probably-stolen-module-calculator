@@ -210,7 +210,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:start;
 #tab4 h3{font-size:20px;margin:26px 0 10px}
 #tab4 .who{display:flex;flex-wrap:wrap;gap:8px}
 #tab4 .who span{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:3px 14px 3px 3px;font-size:14px;background:var(--bg)}
-#tab4 .who b{width:36px;height:36px;border-radius:50%;background-image:url(portraits.png);background-repeat:no-repeat;background-color:#2a2531;image-rendering:pixelated;flex:none}
+#tab4 .who b{width:44px;height:44px;border-radius:50%;background-image:url(portraits.png);background-repeat:no-repeat;background-color:#2a2531;flex:none}
 #tab4 .note{font-size:13px;color:var(--mute);margin:8px 0 0}
 #tab4 .sim{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 #tab4 .sim a{display:grid;gap:6px;border:1px solid var(--line);border-radius:12px;padding:10px;color:inherit;text-decoration:none;background:var(--bg)}
@@ -964,7 +964,7 @@ const IDCBC=['#3f9a4a','#c99a2e','#d9773a','#c8473d','#b0306a'];
 const idHash=id=>'item-'+id.replace(/_/g,'-');
 function idFromHash(){const h=location.hash.slice(1);if(!h.startsWith('item-')||!IDB.data)return null;if(!IDB.map){IDB.map={};IDB.data.items.forEach(it=>IDB.map[idHash(it.id)]=it)}return IDB.map[h]?h:null}
 function idIcon(it,box,hbox){if(!it.i)return'';const [SW,SH]=IDB.data.sheet,[x,y,w,h]=it.i;let s=Math.min(box/w,(hbox||box)/h);s=s>=1?Math.floor(s):s;return`<i style="width:${w*s}px;height:${h*s}px;background-size:${SW*s}px ${SH*s}px;background-position:-${x*s}px -${y*s}px"></i>`}
-function idWho(list){const D=IDB.data,ps=D.psize,pc=D.pcols,L=idLang();return`<div class="who">${list.map(ci=>{const c=D.clients[ci],k=36/ps;const p=c.p<0?'':`background-size:${pc*ps*k}px auto;background-position:-${(c.p%pc)*ps*k}px -${Math.floor(c.p/pc)*ps*k}px`;return`<span><b style="${p}"></b>${idEsc(c.n[L])}</span>`}).join('')}</div>`}
+function idWho(list){const D=IDB.data,ps=D.psize,pc=D.pcols,L=idLang();return`<div class="who">${list.map(ci=>{const c=D.clients[ci],k=44/ps;const p=c.p<0?'':`background-size:${pc*ps*k}px auto;background-position:-${(c.p%pc)*ps*k}px -${Math.floor(c.p/pc)*ps*k}px`;return`<span><b style="${p}"></b>${idEsc(c.n[L])}</span>`}).join('')}</div>`}
 function renderIdItem(h){
  const D=IDB.data,L=idLang(),TN=D.types,it=IDB.map[h],nm=it.n[L],sec=L===2?it.n[0]:it.n[2];
  const cells=it.s||'1'.repeat(it.w*it.h),cnt=idCells(it);
