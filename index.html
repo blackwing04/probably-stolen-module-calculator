@@ -227,6 +227,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:start;
 #tab4 .srcrow p{margin:3px 0 0;font-size:14px}
 #tab4 .srcrow .sub{color:var(--mute);font-size:13px}
 #tab4 .srcrow strong{color:#d9773a}
+#tab4 .srcrow b a.srcl{color:var(--acc);text-decoration:underline;text-underline-offset:3px}
 #tab4 h4.srch{font-size:15px;margin:16px 0 8px;color:var(--mute);font-weight:600}
 #tab4 a.il{color:var(--acc)}
 @media(max-width:760px){#tab4 .dhero{grid-template-columns:minmax(0,1fr)}#tab4 .cards{grid-template-columns:repeat(2,minmax(0,1fr))}#tab4 .sim{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -979,11 +980,12 @@ function idWho(list){const D=IDB.data,ps=D.psize,pc=D.pcols,L=idLang();return`<d
 
 function idName(id){const it=IDB.map&&IDB.data.items.find(x=>x.id===id);return it?it.n[idLang()]:id}
 function idLink(id){const it=IDB.data.items.find(x=>x.id===id);return it?`<a class="il" href="#${idHash(id)}">${idEsc(it.n[idLang()])}</a>`:idEsc(id)}
-function idPct(p){const v=p*100;return(Math.abs(v-Math.round(v))<0.05?Math.round(v):v.toFixed(1))+'%'}
-function idSrcLines(es){const L=idLang();return es.map(e=>{
- const fm=e.n.filter(n=>/^(機率 =|chance =)/.test(n[0])),cd=e.n.filter(n=>!/^(機率 =|chance =)/.test(n[0]));
+function idPct(p){const v=p*100;if(v>=1)return(Math.abs(v-Math.round(v))<0.05?Math.round(v):v.toFixed(1))+'%';return(+v.toPrecision(2))+'%'}
+function idSrcLines(es,sp){const L=idLang();return es.map(e=>{
+ const fm=e.n.filter(n=>/^(機率 =|chance =)/.test(n[0])),cd=e.n.filter(n=>!/^(機率 =|chance =)/.test(n[0])&&!(sp&&n[0]===sp[0]));
  let main;
- if(fm.length)main=T3('他來的時候可能會帶著這件，機率不固定','他来的时候可能会带着这件，机率不固定','May bring this; the chance varies');
+ if(sp){if(fm.length)main=T3('可能會拿到，機率不固定','可能会拿到，机率不固定','May get this; the chance varies');else if(e.p>=0.9999)main=T3('一定會拿到','一定会拿到','Always');else main=T3(`有 <strong>${idPct(e.p)}</strong> 會拿到`,`有 <strong>${idPct(e.p)}</strong> 会拿到`,`<strong>${idPct(e.p)}</strong> chance`)}
+ else if(fm.length)main=T3('他來的時候可能會帶著這件，機率不固定','他来的时候可能会带着这件，机率不固定','May bring this; the chance varies');
  else if(e.p>=0.9999)main=T3('他來的時候一定會帶著這件','他来的时候一定会带着这件','Always brings this');
  else main=T3(`他來的時候，有 <strong>${idPct(e.p)}</strong> 會帶著這件`,`他来的时候，有 <strong>${idPct(e.p)}</strong> 会带着这件`,`Brings this <strong>${idPct(e.p)}</strong> of the time`);
  if(e.q>1)main+=T3(`（最多 ${e.q} 件）`,`（最多 ${e.q} 件）`,` (up to ${e.q})`);
@@ -994,24 +996,39 @@ function idSrcLines(es){const L=idLang();return es.map(e=>{
  if(cd.length)sub.push(T3('條件：','条件：','Condition: ')+cd.map(n=>idEsc(n[L])).join(T3('、','、',', ')));
  if(e.bm)sub.push(T3('黑市聲望越高，機率越高（聲望 40 起 ×1.25，最高 ×2.5）','黑市声望越高，机率越高（声望 40 起 ×1.25，最高 ×2.5）','Higher black market reputation raises the chance (×1.25 from 40, up to ×2.5)'));
  return`<p>${main}</p>${sub.map(x=>`<p class="sub">${x}</p>`).join('')}`}).join('')}
+const IDK={scav:['拾荒','拾荒','Scavenging'],crate:['打開或拆開容器','打开或拆开容器','Containers'],machine:['機器產出','机器产出','Machines'],tool:['拆解與加工','拆解与加工','Taking apart and processing'],
+ shop:['配給站','配给站','Commissary'],net:['人脈','人脉','Network upgrades'],story:['劇情與獎勵','剧情与奖励','Story and rewards'],start:['開局','开局','Starting items']};
+function idO2(es,kinds){const L=idLang();const g={};es.forEach(e=>{if(kinds.includes(e.k))(g[e.k]=g[e.k]||[]).push(e)});
+ return kinds.filter(k=>g[k]).map(k=>`<h4 class="srch">${IDK[k][L]}</h4><div class="srcbox">`+g[k].map(e=>{
+  const lab=idEsc(e.s[L]),head=e.f&&IDB.map[idHash(e.f)]?`<a class="srcl" href="#${idHash(e.f)}">${lab}</a>`:lab;
+  let main='';const q=e.q>1;
+  if(e.p===null||e.p===undefined){if(q)main=T3(`一次 ${e.q} 個`,`一次 ${e.q} 个`,`${e.q} at a time`)}
+  else if(e.p>=0.9999)main=q?T3(`一定有，${e.q} 個`,`一定有，${e.q} 个`,`Always, ${e.q} of them`):T3('一定有','一定有','Always');
+  else main=T3(`機率 <strong>${idPct(e.p)}</strong>`,`机率 <strong>${idPct(e.p)}</strong>`,`Chance <strong>${idPct(e.p)}</strong>`)+(q?T3(`（最多 ${e.q} 個）`,`（最多 ${e.q} 个）`,` (up to ${e.q})`):'');
+  if(e.many)main+=(main?' ':'')+T3('（可能好幾個）','（可能好几个）','(possibly several)');
+  const sub=e.n.map(n=>idEsc(n[L]));if(e.luck)sub.push(T3('幸運值越高，機率越高','幸运值越高，机率越高','Higher luck raises the chance'));
+  return`<div class="srcrow noimg"><div><b>${head}</b>${main?`<p>${main}</p>`:''}${sub.map(x=>`<p class="sub">${x}</p>`).join('')}</div></div>`}).join('')+`</div>`).join('')}
 function idSrc(it){
  const D=IDB.data,L=idLang(),ps=D.psize,pc=D.pcols;let h='';
- const src=it.src||[],cs=src.filter(x=>x.c!==undefined),sp=src.filter(x=>x.s);
+ const src=it.src||[],cs=src.filter(x=>x.c!==undefined),sp=src.filter(x=>x.s),o2=it.o2||[];
  const gord={normal:0,event:1,story:2};
  const pe=e=>e.n.some(n=>/^(機率 =|chance =)/.test(n[0]))?-1:e.p;cs.forEach(x=>x.e.sort((a,b)=>pe(b)-pe(a)));
  cs.sort((a,b)=>(gord[D.clients[a.c].g]-gord[D.clients[b.c].g])||(Math.max(...b.e.map(pe))-Math.max(...a.e.map(pe))));
  if(cs.length){h+=`<h4 class="srch">${T3('客人帶來','客人带来','Brought by clients')}</h4><div class="srcbox">`+cs.map(x=>{const c=D.clients[x.c],k=44/ps;const p=c.p<0?'':`background-size:${pc*ps*k}px auto;background-position:-${(c.p%pc)*ps*k}px -${Math.floor(c.p/pc)*ps*k}px`;
   const tag=c.g==='event'?T3('（事件）','（事件）',' (event)'):c.g==='story'?T3('（劇情）','（剧情）',' (story)'):'';
   return`<div class="srcrow"><span class="av" style="${p}" aria-hidden="true"></span><div><b>${idEsc(c.n[L])}${tag}</b>${idSrcLines(x.e)}</div></div>`}).join('')+`</div>`}
+ h+=idO2(o2,['scav','crate']);
  if(it.mk&&it.mk.length){h+=`<h4 class="srch">${T3('製作','制作','Crafting')}</h4><div class="srcbox">`+it.mk.map(m=>{
   const req=m.req.map(([id,n])=>`${n}× ${idLink(id)}`).join(T3('、','、',', '));
   return`<div class="srcrow noimg"><div><b>${m.printer?T3('3D 打印機','3D 打印机','3D printer'):T3('製作','制作','Crafting')}</b><p>${T3('用','用','Use ')}${idLink(m.chip)}${T3(`，一次做 ${m.n} 個`,`，一次做 ${m.n} 个`,`, makes ${m.n} at a time`)}</p>${req?`<p class="sub">${T3('材料：','材料：','Materials: ')}${req}</p>`:''}${m.w?`<p class="sub">${T3('工作量：','工作量：','Workload: ')}${m.w}</p>`:''}${m.mod?`<p class="sub">${T3('需要：','需要：','Requires: ')}${idLink(m.mod)}</p>`:''}</div></div>`}).join('')+`</div>`}
+ h+=idO2(o2,['machine','tool']);
  if(it.ex&&it.ex.length){h+=`<h4 class="srch">${T3('地下交易所','地下交易所','Underground exchange')}</h4><div class="srcbox">`+it.ex.map(x=>{
   const req=x.req.map(([id,n])=>id[0]==='#'?`${n}× ${idEsc((D.types[id.slice(1)]||[id.slice(1),id.slice(1),id.slice(1)])[L])}${T3('（任一）','（任一）',' (any)')}`:`${n}× ${idLink(id)}`).join(T3('、','、',', '));
   return`<div class="srcrow noimg"><div><p>${T3('交出：','交出：','Hand over: ')}${req}</p><p class="sub">${x.fixed?T3(`一定換到 ${x.cnt} 個`,`一定换到 ${x.cnt} 个`,`Always gives ${x.cnt}`):T3('不一定每次都換得到','不一定每次都换得到','Not guaranteed every time')}</p></div></div>`}).join('')+`</div>`}
- if(sp.length){h+=`<h4 class="srch">${T3('其他管道','其他管道','Other sources')}</h4><div class="srcbox">`+sp.map(x=>`<div class="srcrow noimg"><div><b>${idEsc(x.s[L])}</b>${idSrcLines(x.e).replace(/他來的時候|他来的时候/g,T3('這時','这时','')) }</div></div>`).join('')+`</div>`}
- if(!h)h=`<p>${T3('目前整理到的客人、製作和交易所資料裡，沒有這件的取得方式。','目前整理到的客人、制作和交易所数据里，没有这件的取得方式。','No client, crafting or exchange source found for this item yet.')}</p>`;
- return h+`<p class="note">${T3('拾荒、掉落箱和機器產出的資料還在整理中，之後會補上。機率依遊戲程式計算，有寫公式的會隨聲望或天數變化。','拾荒、掉落箱和机器产出的数据还在整理中，之后会补上。机率依游戏程序计算，有写公式的会随声望或天数变化。','Scavenging, loot crates and machine output are still being compiled. Chances follow the game logic; those with a formula change with reputation or day.')}</p>`}
+ h+=idO2(o2,['shop','net','story','start']);
+ if(sp.length){h+=`<h4 class="srch">${T3('其他管道','其他管道','Other sources')}</h4><div class="srcbox">`+sp.map(x=>`<div class="srcrow noimg"><div><b>${idEsc(x.s[L])}</b>${idSrcLines(x.e,x.s)}</div></div>`).join('')+`</div>`}
+ if(!h)return`<p>${T3('目前整理的所有管道裡都沒有這件，可能是遊戲裡沒用到或預留的物品。','目前整理的所有管道里都没有这件，可能是游戏里没用到或预留的物品。','None of the sources compiled so far give this item; it may be unused or reserved in the game.')}</p>`;
+ return h+`<p class="note">${T3('機率依遊戲規則計算：有寫公式的會隨聲望或天數變化，有寫條件的要符合才會出現。','机率依游戏规则计算：有写公式的会随声望或天数变化，有写条件的要符合才会出现。','Chances follow the game rules: formulas change with reputation or day, and listed conditions must be met.')}</p>`}
 function renderIdItem(h){
  const D=IDB.data,L=idLang(),TN=D.types,it=IDB.map[h],nm=it.n[L],sec=L===2?it.n[0]:it.n[2];
  const cells=it.s||'1'.repeat(it.w*it.h),cnt=idCells(it);

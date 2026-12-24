@@ -30,3 +30,5 @@ Everything runs in your browser. Save files are read locally and are never uploa
 Stat formulas and per-machine stat effects come from community guides (wikily.gg, allthings.how, treyexgaming.com, gamewith.ai) and were checked against in-game tooltips and save data. Some English names for hydroponic modules and some Simplified Chinese effect names are unverified translations.
 
 Not affiliated with Questing Goose Studio or tinyBuild.
+
+物品明細頁的「哪裡拿」涵蓋：客人帶來、拾荒、補給箱與容器內容、3D 打印、機器產出、拆解加工、地下交易所、配給站、人脈附贈、劇情獎勵與開局物品（613 件中 593 件有取得方式）。
